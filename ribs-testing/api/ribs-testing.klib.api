@@ -1,0 +1,33 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, macosArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <carti-ribs-kmp:ribs-testing>
+abstract interface <#A: kotlin/Any?> com.carti.ribs.testing/ShellRequest // com.carti.ribs.testing/ShellRequest|null[0]
+
+final class <#A: out com.carti.ribs.testing/ShellRequest<*>> com.carti.ribs.testing/PendingShellCall { // com.carti.ribs.testing/PendingShellCall|null[0]
+    final val request // com.carti.ribs.testing/PendingShellCall.request|{}request[0]
+        final fun <get-request>(): #A // com.carti.ribs.testing/PendingShellCall.request.<get-request>|<get-request>(){}[0]
+
+    final var isCancelled // com.carti.ribs.testing/PendingShellCall.isCancelled|{}isCancelled[0]
+        final fun <get-isCancelled>(): kotlin/Boolean // com.carti.ribs.testing/PendingShellCall.isCancelled.<get-isCancelled>|<get-isCancelled>(){}[0]
+
+    final fun fail(kotlin/Throwable) // com.carti.ribs.testing/PendingShellCall.fail|fail(kotlin.Throwable){}[0]
+}
+
+final class com.carti.ribs.testing/ShellCallRecorder { // com.carti.ribs.testing/ShellCallRecorder|null[0]
+    constructor <init>() // com.carti.ribs.testing/ShellCallRecorder.<init>|<init>(){}[0]
+
+    final val requests // com.carti.ribs.testing/ShellCallRecorder.requests|{}requests[0]
+        final fun <get-requests>(): kotlin.collections/List<com.carti.ribs.testing/ShellRequest<*>> // com.carti.ribs.testing/ShellCallRecorder.requests.<get-requests>|<get-requests>(){}[0]
+
+    final fun <#A1: com.carti.ribs.testing/ShellRequest<*>> next(kotlin.reflect/KClass<#A1>): com.carti.ribs.testing/PendingShellCall<#A1> // com.carti.ribs.testing/ShellCallRecorder.next|next(kotlin.reflect.KClass<0:0>){0§<com.carti.ribs.testing.ShellRequest<*>>}[0]
+    final fun assertNoPending() // com.carti.ribs.testing/ShellCallRecorder.assertNoPending|assertNoPending(){}[0]
+    final suspend fun <#A1: kotlin/Any?> await(com.carti.ribs.testing/ShellRequest<#A1>): #A1 // com.carti.ribs.testing/ShellCallRecorder.await|await(com.carti.ribs.testing.ShellRequest<0:0>){0§<kotlin.Any?>}[0]
+}
+
+final fun <#A: kotlin/Any?> (com.carti.ribs.testing/PendingShellCall<com.carti.ribs.testing/ShellRequest<#A>>).com.carti.ribs.testing/respond(#A) // com.carti.ribs.testing/respond|respond@com.carti.ribs.testing.PendingShellCall<com.carti.ribs.testing.ShellRequest<0:0>>(0:0){0§<kotlin.Any?>}[0]
+final inline fun <#A: reified com.carti.ribs.testing/ShellRequest<*>> (com.carti.ribs.testing/ShellCallRecorder).com.carti.ribs.testing/next(): com.carti.ribs.testing/PendingShellCall<#A> // com.carti.ribs.testing/next|next@com.carti.ribs.testing.ShellCallRecorder(){0§<com.carti.ribs.testing.ShellRequest<*>>}[0]

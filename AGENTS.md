@@ -27,7 +27,7 @@
 - 테스트를 먼저 쓴다(RED → GREEN → 정리).
 - 테스트는 `commonTest`에 쓰고 JVM과 JS 양쪽에서 통과해야 한다. 디스패처는 `RibCoroutinesConfig`로 테스트 디스패처를 주입한다.
 - 플랫폼 전용 mock 도구(Mockito, MockK)에 기대지 않는다. 가짜 구현은 손으로 만든다.
-- 커밋 전 `./gradlew :ribs-core:check`를 통과시킨다.
+- 커밋 전 `./gradlew :ribs-core:check :ribs-testing:check`를 통과시킨다.
 
 ## 커밋
 
