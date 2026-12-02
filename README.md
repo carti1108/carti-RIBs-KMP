@@ -5,7 +5,12 @@
 ![Platforms](https://img.shields.io/badge/platforms-JVM%20%7C%20Android%20%7C%20iOS%20%7C%20macOS%20%7C%20JS-lightgrey.svg)
 
 Uber RIBs(Router-Interactor-Builder) 아키텍처를 Kotlin Multiplatform 공유 코드로 옮긴 프레임워크입니다.
-[uber/RIBs-iOS](https://github.com/uber/RIBs-iOS)의 이름과 생명주기 순서를 따릅니다([ADR-0010](docs/adr/ADR-0010-uber-ribs-ios-as-reference.md)).
+
+1. 셸(뷰, 셸 기능 구현, 앱 진입점)을 뺀 모든 로직을 모든 플랫폼에서 공유합니다.
+2. 아키텍처는 RIBs입니다. 이름과 생명주기 순서는 [uber/RIBs-iOS](https://github.com/uber/RIBs-iOS)를 따릅니다([ADR-0010](docs/adr/ADR-0010-uber-ribs-ios-as-reference.md)).
+3. 코어와 셸의 경계는 [Crux](https://github.com/redbadger/crux)를 참고합니다.
+
+[carti-RIBs-Swift](https://github.com/carti1108/carti-RIBs-Swift)와는 같은 wire 프로토콜을 쓰는 두 코어 구현입니다. 코어와 같은 언어로 쓰는 셸(Android, 웹 JS)은 코어를 직접 호출하고, 다른 언어 셸은 채널로 메시지를 주고받습니다. 범위와 용어는 [아키텍처 규칙](docs/architecture.md#레퍼런스와-범위)에 있습니다.
 
 - 비동기: Rx 없이 코루틴/Flow
 - DI: Dagger 없이 수동 `Component` / `Dependency`
