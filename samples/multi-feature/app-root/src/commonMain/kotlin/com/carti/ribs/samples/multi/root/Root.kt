@@ -19,6 +19,7 @@ import com.carti.ribs.samples.multi.todo.TodoDependency
 import com.carti.ribs.samples.multi.todo.TodoListener
 import com.carti.ribs.samples.multi.todo.TodoRepository
 import com.carti.ribs.samples.multi.todo.TodoViewFactory
+import kotlinx.coroutines.launch
 
 /** 루트 뷰 계약. 자식 RIB 화면 하나를 보여 준다. */
 interface RootViewControllable : ViewControllable {
@@ -47,13 +48,24 @@ class RootComponent(dependency: RootDependency, override val todoRepository: Tod
 /**
  * 화면 흐름: 로그인 ⇄ 가입 → 할 일 → 설정(할 일 위에 겹침) → 로그아웃 시 로그인.
  * 설정을 닫으면 할 일 화면이 상태를 유지한 채 다시 보인다.
+ * [session]이 있으면 저장한 이름을 읽을 때까지 아무 화면도 붙이지 않고, 이름이 있으면 바로 할 일로 간다.
+ * 저장·삭제는 활성 구간 스코프에 띄운다. 순서는 셸 기능이 받은 순서대로 처리한다는 계약에 기댄다.
  */
-class RootInteractor : Interactor(), LoginListener, SignupListener, TodoListener, SettingsListener {
+class RootInteractor(private val session: SavedSession? = null) :
+    Interactor(), LoginListener, SignupListener, TodoListener, SettingsListener {
     var router: RootRouter? = null
     private var userName: String? = null
 
     override fun didBecomeActive() {
-        router?.routeToLogin()
+        val session = session
+        if (session == null) {
+            router?.routeToLogin()
+            return
+        }
+        coroutineScope.launch {
+            val saved = session.restore()
+            if (saved != null) enterTodo(saved) else router?.routeToLogin()
+        }
     }
 
     override fun handleBackPress(): Boolean {
@@ -70,10 +82,6 @@ class RootInteractor : Interactor(), LoginListener, SignupListener, TodoListener
             else -> false
         }
     }
-
-    override fun didLogin(userName: String) = enterTodo(userName)
-
-    override fun didSignUp(userName: String) = enterTodo(userName)
 
     override fun didRequestSignup() {
         router?.routeAwayFromLogin()
@@ -99,9 +107,24 @@ class RootInteractor : Interactor(), LoginListener, SignupListener, TodoListener
 
     override fun didRequestLogout() {
         userName = null
+        session?.let { coroutineScope.launch { it.clear() } }
         router?.routeAwayFromSettings()
         router?.routeAwayFromTodo()
         router?.routeToLogin()
+    }
+
+    override fun didLogin(userName: String) {
+        enterTodo(userName)
+        save(userName)
+    }
+
+    override fun didSignUp(userName: String) {
+        enterTodo(userName)
+        save(userName)
+    }
+
+    private fun save(userName: String) {
+        session?.let { coroutineScope.launch { it.save(userName) } }
     }
 
     private fun enterTodo(userName: String) {

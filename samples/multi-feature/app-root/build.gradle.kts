@@ -29,6 +29,7 @@ kotlin {
             implementation(project(":samples:multi-feature:feature:todo-impl"))
             implementation(project(":samples:multi-feature:feature:settings-impl"))
             implementation(project(":samples:multi-feature:data:todo-data"))
+            api(project(":samples:multi-feature:data:secure-storage"))
         }
         commonTest.dependencies {
             implementation(kotlin("test"))

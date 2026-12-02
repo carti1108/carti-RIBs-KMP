@@ -345,7 +345,7 @@ class MultiFeatureAppTest {
 }
 
 /** [gate]가 있으면 완료될 때까지 기다린다. [failuresLeft]번은 실패한다. */
-private class FakeTodoRepository : TodoRepository {
+internal class FakeTodoRepository : TodoRepository {
     var gate: CompletableDeferred<Unit>? = null
     var failuresLeft = 0
     /** 있으면 매번 이것을 던진다. */
@@ -374,7 +374,7 @@ private class FakeTodoRepository : TodoRepository {
     }
 }
 
-private class FakeViews : RootDependency {
+internal class FakeViews : RootDependency {
     val root = FakeRootView()
     val host = FakeHost()
     override fun makeRootView(): RootViewControllable = root
@@ -384,7 +384,7 @@ private class FakeViews : RootDependency {
     override fun makeSettingsView(): SettingsViewContract = FakeSettingsView()
 }
 
-private class FakeHost : ViewHost<RootViewControllable> {
+internal class FakeHost : ViewHost<RootViewControllable> {
     var shown: RootViewControllable? = null
     override fun show(view: RootViewControllable) {
         shown = view
@@ -396,7 +396,7 @@ private class FakeHost : ViewHost<RootViewControllable> {
 }
 
 /** 보이는 화면을 쌓아 두고 마지막 것을 현재 화면으로 본다. */
-private class FakeRootView : RootViewControllable {
+internal class FakeRootView : RootViewControllable {
     val screens = mutableListOf<ViewControllable>()
     val current: ViewControllable? get() = screens.lastOrNull()
     override fun showScreen(screen: ViewControllable) {
@@ -409,7 +409,7 @@ private class FakeRootView : RootViewControllable {
     }
 }
 
-private class FakeLoginView : LoginViewContract {
+internal class FakeLoginView : LoginViewContract {
     override var listener: LoginPresentableListener? = null
     var state = LoginViewState()
     override fun render(state: LoginViewState) {
@@ -417,7 +417,7 @@ private class FakeLoginView : LoginViewContract {
     }
 }
 
-private class FakeSignupView : SignupViewContract {
+internal class FakeSignupView : SignupViewContract {
     override var listener: SignupPresentableListener? = null
     var state = SignupViewState()
     override fun render(state: SignupViewState) {
@@ -425,7 +425,7 @@ private class FakeSignupView : SignupViewContract {
     }
 }
 
-private class FakeTodoView : TodoViewContract {
+internal class FakeTodoView : TodoViewContract {
     override var listener: TodoPresentableListener? = null
     var state: TodoViewState? = null
     override fun render(state: TodoViewState) {
@@ -433,7 +433,7 @@ private class FakeTodoView : TodoViewContract {
     }
 }
 
-private class FakeSettingsView : SettingsViewContract {
+internal class FakeSettingsView : SettingsViewContract {
     override var listener: SettingsPresentableListener? = null
     var state: SettingsViewState? = null
     override fun render(state: SettingsViewState) {
@@ -442,7 +442,7 @@ private class FakeSettingsView : SettingsViewContract {
 }
 
 /** 피처가 코루틴을 쓰지 않아도 활성 구간 스코프가 메인 디스패처를 만들므로 테스트 디스패처를 넣는다. */
-private class SingleDispatcher(dispatcher: CoroutineDispatcher) : RibDispatchersProvider {
+internal class SingleDispatcher(dispatcher: CoroutineDispatcher) : RibDispatchersProvider {
     override val Main: CoroutineDispatcher = dispatcher
     override val MainImmediate: CoroutineDispatcher = dispatcher
     override val Default: CoroutineDispatcher = dispatcher

@@ -28,6 +28,7 @@ class SecureStorageException(message: String) : Exception(message)
  * iOS는 Keychain, Android는 Keystore로 암호화한 저장소, 웹은 메모리에 둔다. 키는 비어 있지 않아야 한다.
  *
  * 셸이 결과를 만들지 못하면 [SecureStorageException]을 던진다. 호출한 코루틴이 취소되면 셸 작업도 취소한다.
+ * 셸은 받은 순서대로 처리한다(저장 직후 삭제하면 삭제가 나중에 적용된다). 부른 스레드는 막지 않는다.
  */
 interface SecureStorage : ShellProvided {
     suspend fun read(key: String): SecureReadResult
