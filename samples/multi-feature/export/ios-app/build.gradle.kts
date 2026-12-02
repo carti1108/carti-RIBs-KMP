@@ -8,10 +8,11 @@ plugins {
 }
 
 // 코드 없이 export 설정만 둔다. 앱에는 Kotlin 프레임워크를 하나만 넣을 수 있으므로
-// Swift가 다루는 모듈(ribs-core, 루트, 피처 -api)을 이 프레임워크 하나로 묶는다. -impl은 export하지 않는다.
+// Swift가 다루는 모듈(ribs-core, 루트, 피처 -api, Swift가 구현하는 셸 기능)을 이 프레임워크 하나로 묶는다. -impl은 export하지 않는다.
 val exported = listOf(
     ":ribs-core",
     ":samples:multi-feature:app-root",
+    ":samples:multi-feature:data:secure-storage",
     ":samples:multi-feature:feature:login-api",
     ":samples:multi-feature:feature:signup-api",
     ":samples:multi-feature:feature:todo-api",

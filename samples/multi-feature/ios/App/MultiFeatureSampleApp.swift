@@ -52,11 +52,17 @@ final class AppLauncher: NSObject, @preconcurrency ViewHost {
     let windowSlot = RIBScreenSlot()
     /// 실행 인자 `-todoBaseURL <주소>`가 있으면 그 서버로 실제 요청을 보낸다(Ktor Darwin 엔진, ADR-0013).
     /// 없으면 앱 안의 샘플 서버를 쓴다.
+    /// 로그인한 이름은 Keychain에 두어 다음 실행에서 로그인을 건너뛴다(ADR-0017).
+    /// 실행 인자 `-resetSavedSession YES`는 시작 전에 저장한 이름을 지운다(UI 테스트용).
     private lazy var app: MultiFeatureApp = {
-        if let baseURL = UserDefaults.standard.string(forKey: "todoBaseURL") {
-            return MultiFeatureApp(dependency: AppComponent(), todoBaseUrl: baseURL)
+        if UserDefaults.standard.bool(forKey: "resetSavedSession") {
+            KeychainSecureStorage.removeAll()
         }
-        return MultiFeatureApp(dependency: AppComponent())
+        return MultiFeatureApp(
+            dependency: AppComponent(),
+            todoBaseUrl: UserDefaults.standard.string(forKey: "todoBaseURL"),
+            callbackStorage: KeychainSecureStorage()
+        )
     }()
     private var isStarted = false
 
