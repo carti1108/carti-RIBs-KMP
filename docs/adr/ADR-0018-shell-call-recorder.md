@@ -15,8 +15,9 @@
     - `requests`: 받은 모든 요청(순서 확인용).
     - `assertNoPending()`: 응답도 취소도 안 된 요청이 남으면 `AssertionError`. 테스트가 직접 부른다.
   - `PendingShellCall`: `respond(result)`(결과 타입은 요청 타입이 정함), `fail(error)`(전송 오류), `isCancelled`. 응답은 한 번만, 취소된 뒤에는 할 수 없다(`IllegalStateException`).
+  - 요청 클래스에는 타입 매개변수를 두지 않는다. `next<T>()`는 실행 시점에 클래스만 비교해 `Get<Int>`와 `Get<String>`을 구분하지 못한다.
   - 기능마다 기록용 가짜를 손으로 쓴다. 메서드 하나가 한 줄(`recorder.await(Read(key))`)이다. 생성기가 생기면 이 부분만 만든다.
-  - 시간 초과는 `Clock` 셸 기능 없이 `runTest` 가상 시간으로 재현한다. 코어의 `withTimeout`이 테스트 디스패처의 가상 시간을 따른다(`ShellCallRecorderTest.timeoutInCoreUsesVirtualTimeAndCancelsRequest`).
+  - 시간 초과는 `Clock` 셸 기능 없이 `runTest` 가상 시간으로 재현한다. 코어의 `withTimeout`이 테스트 디스패처의 가상 시간을 따른다(`ShellCallRecorderTest.callerTimeoutUsesVirtualTimeAndCancelsRequest`).
 - 고려했던 대안:
   (1) 기능마다 기록기 전체를 손으로 쓰기: 타입이 가장 구체적이다. 대신 대기·취소·남은 요청 확인이 기능마다 반복된다. 기각.
   (2) `ribs-core`에 넣기: 모듈이 하나 줄어든다. 대신 테스트 전용 API가 앱 코드의 공개 API와 xcframework에 섞인다. 기각.
@@ -24,7 +25,10 @@
   (4) 응답을 미리 등록해 두기(스텁 방식): 테스트가 짧다. 대신 "요청이 나간 뒤 응답 전 상태"(로딩 표시, 화면 없음)와 취소를 확인할 수 없다. 기각.
   (5) `Clock` 셸 기능 두기(carti-RIBs-Swift #53): 시간을 테스트가 직접 진행한다. 코루틴 테스트 디스패처가 이미 가상 시간을 주므로 필요 없다. 시간 값 자체(현재 시각)가 필요한 기능이 생기면 그때 셸 기능으로 둔다. 보류.
 - 결과:
-  - 기록기 테스트 9개(응답, 실패, 순서, 잘못된 타입, 요청 없음, 남은 요청, 취소, 중복 응답, 시간 초과)를 JVM·JS에서 확인했다. Native는 CI에서 돈다.
+  - 기록기 테스트 11개(응답, 실패, 순서, 잘못된 타입, 요청 없음, 모두 꺼낸 뒤 다시 꺼내기, 남은 요청, 취소, 꺼낸·안 꺼낸 요청 취소 뒤 순서, 중복 응답, 시간 초과)를 JVM·JS에서 확인했다. Kotlin/Native 테스트는 CI에서도 돌리지 않는다(`ios.yml`은 프레임워크 빌드와 XCUITest만 한다).
+  - CI `check` 잡이 `:ribs-testing:check`(ABI 검사 포함)를 함께 돌린다.
+  - 응답을 넣은 뒤 호출한 쪽이 재개되기 전에 취소되면 `isCancelled`는 false로 남는다.
+  - "테스트 소스에서만 의존한다"는 빌드가 막지 않는다. 리뷰로 지킨다.
   - 응답하지 않을 요청을 띄우는 테스트는 `backgroundScope`를 써야 `runTest`가 끝난다.
   - JVM 코루틴은 예외를 복사해 다시 던지므로 `fail`로 넣은 예외는 같은 객체가 아니라 타입·메시지로 비교한다.
   - 기록기는 한 스레드(테스트 디스패처)에서만 쓴다. 내부에 락이 없다.
