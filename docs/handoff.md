@@ -77,6 +77,7 @@ Windows 환경의 함정은 `docs/building.md`의 "Windows 호스트에서 되�
 
 - 이슈 #17에서 iOS를 따로 나눴습니다. 한 워크플로에 있으면 실패한 잡을 다시 돌릴 때 iOS(약 20분)가 끝나기를 기다려야 했습니다.
 - `ci.yml`은 문서(`*.md`, `docs/`)만 바뀐 push에서 돌지 않습니다. `ios.yml`은 Swift·iOS 샘플·Swift에 노출되는 공유 Kotlin 코드·빌드 설정이 바뀔 때만 돕니다.
+- `ios.yml`은 `ribs-core`·`ribs-testing`·`ribs-channel`의 공통 테스트를 Kotlin/Native(`macosArm64Test`)로도 돌립니다. Linux·Windows에서는 Native 테스트가 건너뛰어집니다.
 - Gradle 캐시는 `gradle/actions/setup-gradle`이 잡마다 따로 저장하고, main이 아닌 브랜치에서는 읽기만 합니다. `setup-java`의 `cache: gradle`은 쓰지 않습니다(gradle/actions 문서 권고).
 
 첫 실행(run 45775812294, 커밋 76102c5)에서 세 잡이 모두 통과했습니다.

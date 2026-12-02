@@ -1,0 +1,189 @@
+public abstract interface class com/carti/ribs/channel/ChannelMessage {
+	public static final field Companion Lcom/carti/ribs/channel/ChannelMessage$Companion;
+	public static final field VERSION I
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Action : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonElement;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)Lcom/carti/ribs/channel/ChannelMessage$Action;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Action;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Action;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAction ()Lkotlinx/serialization/json/JsonElement;
+	public final fun getScreenId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Companion {
+	public static final field VERSION I
+	public final fun decode (Ljava/lang/String;)Lcom/carti/ribs/channel/ChannelMessage;
+	public final fun encode (Lcom/carti/ribs/channel/ChannelMessage;)Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Mount : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Lcom/carti/ribs/channel/ChannelMessage$Mount;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Mount;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Mount;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getFeature ()Ljava/lang/String;
+	public final fun getParentId ()Ljava/lang/String;
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getSlot ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Render : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lkotlinx/serialization/json/JsonElement;
+	public final fun copy (Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;)Lcom/carti/ribs/channel/ChannelMessage$Render;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Render;Ljava/lang/String;Lkotlinx/serialization/json/JsonElement;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Render;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun getState ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Request : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/String;
+	public final fun component4 ()Lkotlinx/serialization/json/JsonObject;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;)Lcom/carti/ribs/channel/ChannelMessage$Request;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Request;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlinx/serialization/json/JsonObject;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Request;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getArgs ()Lkotlinx/serialization/json/JsonObject;
+	public final fun getCapability ()Ljava/lang/String;
+	public final fun getMethod ()Ljava/lang/String;
+	public final fun getRequestId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Response : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;Lcom/carti/ribs/channel/ShellResult;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Lcom/carti/ribs/channel/ShellResult;
+	public final fun copy (Ljava/lang/String;Lcom/carti/ribs/channel/ShellResult;)Lcom/carti/ribs/channel/ChannelMessage$Response;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Response;Ljava/lang/String;Lcom/carti/ribs/channel/ShellResult;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Response;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getRequestId ()Ljava/lang/String;
+	public final fun getResult ()Lcom/carti/ribs/channel/ShellResult;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelMessage$Unmount : com/carti/ribs/channel/ChannelMessage {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/carti/ribs/channel/ChannelMessage$Unmount;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ChannelMessage$Unmount;Ljava/lang/String;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelMessage$Unmount;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getScreenId ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ChannelScreen {
+	public final fun getScreenId ()Ljava/lang/String;
+	public final fun render (Ljava/lang/Object;)V
+	public final fun unmount ()V
+}
+
+public abstract interface class com/carti/ribs/channel/ShellResult {
+}
+
+public final class com/carti/ribs/channel/ShellResult$Failure : com/carti/ribs/channel/ShellResult {
+	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
+	public final fun component1 ()Lkotlinx/serialization/json/JsonElement;
+	public final fun copy (Lkotlinx/serialization/json/JsonElement;)Lcom/carti/ribs/channel/ShellResult$Failure;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ShellResult$Failure;Lkotlinx/serialization/json/JsonElement;ILjava/lang/Object;)Lcom/carti/ribs/channel/ShellResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ShellResult$Success : com/carti/ribs/channel/ShellResult {
+	public fun <init> (Lkotlinx/serialization/json/JsonElement;)V
+	public final fun component1 ()Lkotlinx/serialization/json/JsonElement;
+	public final fun copy (Lkotlinx/serialization/json/JsonElement;)Lcom/carti/ribs/channel/ShellResult$Success;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ShellResult$Success;Lkotlinx/serialization/json/JsonElement;ILjava/lang/Object;)Lcom/carti/ribs/channel/ShellResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Lkotlinx/serialization/json/JsonElement;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ShellResult$Transport : com/carti/ribs/channel/ShellResult {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/carti/ribs/channel/ShellResult$Transport;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ShellResult$Transport;Ljava/lang/String;ILjava/lang/Object;)Lcom/carti/ribs/channel/ShellResult$Transport;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/Wire {
+	public static final field INSTANCE Lcom/carti/ribs/channel/Wire;
+	public final fun decodeFromJsonElement (Lkotlinx/serialization/DeserializationStrategy;Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public final fun decodeFromString (Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;)Ljava/lang/Object;
+	public final fun encodeToJsonElement (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+	public final fun encodeToString (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/WireChannel {
+	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun mount (Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/carti/ribs/channel/ChannelScreen;
+	public static synthetic fun mount$default (Lcom/carti/ribs/channel/WireChannel;Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelScreen;
+	public final fun receive (Ljava/lang/String;)V
+}
+
+public final class com/carti/ribs/channel/WireDecimal {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/carti/ribs/channel/WireDecimal;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/WireDecodingException : kotlinx/serialization/SerializationException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/carti/ribs/channel/WireEpochMillis : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireEpochMillis;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Long;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;J)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public abstract interface annotation class com/carti/ribs/channel/WireRawInt : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public final synthetic class com/carti/ribs/channel/WireRawInt$Impl : com/carti/ribs/channel/WireRawInt {
+	public fun <init> (I)V
+	public final synthetic fun value ()I
+}
+

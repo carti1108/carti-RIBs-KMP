@@ -44,3 +44,4 @@
 | [ADR-0016](ADR-0016-platform-input-as-view-action.md) | 클립보드·파일 같은 플랫폼 입력은 뷰가 다루고, 결과 하나만 뷰 동작으로 넘긴다 | 채택 | 2026-11-26 |
 | [ADR-0017](ADR-0017-platform-capabilities-as-shell-capabilities.md) | 플랫폼 기능은 `expect/actual`이 아니라 셸 기능으로 두고, 코어는 suspend 인터페이스로 부른다 | 채택 | 2026-12-02 |
 | [ADR-0018](ADR-0018-shell-call-recorder.md) | 셸 기능 테스트는 범용 기록기 `ShellCallRecorder`와 기능별 기록용 가짜로 한다 | 채택 | 2026-12-02 |
+| [ADR-0019](ADR-0019-ribs-channel-wire-codec.md) | wire v1 채널은 `ribs-channel` 모듈에 두고, 값 코덱은 SerialDescriptor를 읽는 전용 Encoder/Decoder로 만든다 | 채택 | 2026-12-02 |
