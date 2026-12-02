@@ -9,6 +9,8 @@ import kotlin.reflect.KClass
 /**
  * 셸 기능 호출 하나를 나타내는 요청 객체. [R]은 그 호출의 결과 타입이다(ADR-0018).
  * 기록용 가짜는 메서드마다 `data class`로 요청을 정의한다. 예: `data class Read(val key: String) : ShellRequest<SecureReadResult>`.
+ * 요청 클래스에 타입 매개변수를 두지 않는다. [ShellCallRecorder.next]는 실행 시점에 클래스만 비교하므로
+ * `Get<Int>`로 나간 요청을 `next<Get<String>>()`으로 꺼내도 막지 못하고, 잘못된 응답은 호출한 쪽에서 `ClassCastException`이 된다.
  */
 public interface ShellRequest<R>
 
@@ -39,10 +41,13 @@ public class ShellCallRecorder {
 
     /** 아직 꺼내지 않은 가장 오래된 요청을 꺼낸다. 타입이 다르거나 요청이 없으면 실패한다. */
     public fun <T : ShellRequest<*>> next(type: KClass<T>): PendingShellCall<T> {
-        val call = active.getOrNull(handedOut)
-            ?: throw AssertionError(
-                "No shell request waiting for an answer. Run the test dispatcher (runCurrent) after the code under test calls the shell.",
-            )
+        val call = active.getOrNull(handedOut) ?: throw AssertionError(
+            if (active.isEmpty()) {
+                "No shell request waiting for an answer. Run the test dispatcher (runCurrent) after the code under test calls the shell."
+            } else {
+                "Every waiting shell request was already taken with next() but not answered: ${active.joinToString { it.request.toString() }}"
+            },
+        )
         if (!type.isInstance(call.request)) {
             throw AssertionError("Expected next shell request of type ${type.simpleName}, but it was ${call.request}")
         }
@@ -75,7 +80,10 @@ public class PendingShellCall<out T : ShellRequest<*>> internal constructor(
     private val continuation: CancellableContinuation<*>,
     private val onFinished: (PendingShellCall<*>) -> Unit,
 ) {
-    /** 호출한 코루틴이 취소됐다(시간 초과 포함). */
+    /**
+     * 호출한 코루틴이 응답 전에 취소됐다(시간 초과 포함).
+     * 응답을 넣은 뒤 호출한 쪽이 재개되기 전에 취소되면 호출한 쪽은 `CancellationException`을 받지만 이 값은 false로 남는다.
+     */
     public var isCancelled: Boolean = false
         private set
 

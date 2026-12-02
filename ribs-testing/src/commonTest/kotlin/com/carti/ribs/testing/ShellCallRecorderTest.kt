@@ -64,7 +64,37 @@ class ShellCallRecorderTest {
 
     @Test
     fun nextWithoutRequestFails() {
-        assertFailsWith<AssertionError> { recorder.next<Read>() }
+        val error = assertFailsWith<AssertionError> { recorder.next<Read>() }
+
+        assertTrue("No shell request waiting" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun nextAfterAllRequestsWereTakenNamesThem() = runTest {
+        backgroundScope.async(start = CoroutineStart.UNDISPATCHED) { storage.read("token") }
+        recorder.next<Read>()
+
+        val error = assertFailsWith<AssertionError> { recorder.next<Read>() }
+
+        assertTrue("already taken" in error.message.orEmpty() && "Read(key=token)" in error.message.orEmpty(), error.message)
+    }
+
+    @Test
+    fun cancellingTakenOrWaitingRequestKeepsOrderOfTheRest() = runTest {
+        val first = async(start = CoroutineStart.UNDISPATCHED) { storage.read("first") }
+        val second = async(start = CoroutineStart.UNDISPATCHED) { storage.read("second") }
+        async(start = CoroutineStart.UNDISPATCHED) { storage.read("third") }
+        val taken = recorder.next<Read>()
+
+        first.cancel() // 꺼낸 요청 취소
+        second.cancel() // 꺼내지 않은 요청 취소
+        runCurrent()
+
+        assertTrue(taken.isCancelled)
+        val third = recorder.next<Read>()
+        assertEquals(Read("third"), third.request)
+        third.respond(null)
+        recorder.assertNoPending()
     }
 
     @Test
@@ -104,7 +134,7 @@ class ShellCallRecorderTest {
     }
 
     @Test
-    fun timeoutInCoreUsesVirtualTimeAndCancelsRequest() = runTest {
+    fun callerTimeoutUsesVirtualTimeAndCancelsRequest() = runTest {
         val result = async { withTimeoutOrNull(TIMEOUT_MS) { storage.read("token") } }
         runCurrent()
         val call = recorder.next<Read>()
