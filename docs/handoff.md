@@ -73,7 +73,11 @@ Windows 환경의 함정은 `docs/building.md`의 "Windows 호스트에서 되�
 
 ## CI
 
-`.github/workflows/ci.yml`은 모든 브랜치 push와 포크 PR에서 돕니다. 같은 저장소 브랜치의 PR은 그 브랜치의 push로 이미 돌아서 `pull_request`로는 다시 돌리지 않습니다.
+`.github/workflows/ci.yml`(check, web, android)과 `.github/workflows/ios.yml`(ios)은 모든 브랜치 push와 포크 PR에서 돕니다. 같은 저장소 브랜치의 PR은 그 브랜치의 push로 이미 돌아서 `pull_request`로는 다시 돌리지 않습니다.
+
+- 이슈 #17에서 iOS를 따로 나눴습니다. 한 워크플로에 있으면 실패한 잡을 다시 돌릴 때 iOS(약 20분)가 끝나기를 기다려야 했습니다.
+- `ci.yml`은 문서(`*.md`, `docs/`)만 바뀐 push에서 돌지 않습니다. `ios.yml`은 Swift·iOS 샘플·Swift에 노출되는 공유 Kotlin 코드·빌드 설정이 바뀔 때만 돕니다.
+- Gradle 캐시는 `gradle/actions/setup-gradle`이 잡마다 따로 저장하고, main이 아닌 브랜치에서는 읽기만 합니다. `setup-java`의 `cache: gradle`은 쓰지 않습니다(gradle/actions 문서 권고).
 
 첫 실행(run 45775812294, 커밋 76102c5)에서 세 잡이 모두 통과했습니다.
 
@@ -83,6 +87,5 @@ Windows 환경의 함정은 `docs/building.md`의 "Windows 호스트에서 되�
 | web | Kotlin/JS 라이브러리 2개, Vitest(web-login 3개, multi-feature 11개), `npm run build` | 2분 3초 |
 | android | 앱·계측 APK 빌드, API 35 에뮬레이터에서 `connectedDebugAndroidTest` 2개 모듈 | 4분 48초 |
 
-- Gradle 캐시는 `actions/setup-java`의 `cache: gradle`입니다. 첫 실행이라 캐시 효과는 아직 재지 않았습니다.
 - iOS 잡은 `~/.konan`을 `actions/cache`로 캐시합니다(키: `gradle/libs.versions.toml` 해시).
 - iOS 잡 첫 실행(run 45781269356, 커밋 23c9eaf, `macos-latest`)은 21분 49초 걸렸고 통과했습니다. 캐시가 빈 상태였습니다. Kotlin 프레임워크 6분 52초, `swift test` 39초, ios-login XCUITest 7분 43초, multi-feature XCUITest 4분 43초. 캐시가 찬 뒤의 시간은 아직 재지 않았습니다. 같은 실행에서 check 3분 22초, web 2분 3초, android 5분 28초.
