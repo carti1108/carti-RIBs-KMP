@@ -1,0 +1,44 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, js, macosArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <carti-ribs-kmp:ribs-channel>
+open annotation class com.carti.ribs.channel/WireRawInt : kotlin/Annotation { // com.carti.ribs.channel/WireRawInt|null[0]
+    constructor <init>(kotlin/Int) // com.carti.ribs.channel/WireRawInt.<init>|<init>(kotlin.Int){}[0]
+
+    final val value // com.carti.ribs.channel/WireRawInt.value|{}value[0]
+        final fun <get-value>(): kotlin/Int // com.carti.ribs.channel/WireRawInt.value.<get-value>|<get-value>(){}[0]
+}
+
+final class com.carti.ribs.channel/WireDecodingException : kotlinx.serialization/SerializationException { // com.carti.ribs.channel/WireDecodingException|null[0]
+    constructor <init>(kotlin/String) // com.carti.ribs.channel/WireDecodingException.<init>|<init>(kotlin.String){}[0]
+}
+
+final value class com.carti.ribs.channel/WireDecimal { // com.carti.ribs.channel/WireDecimal|null[0]
+    constructor <init>(kotlin/String) // com.carti.ribs.channel/WireDecimal.<init>|<init>(kotlin.String){}[0]
+
+    final val text // com.carti.ribs.channel/WireDecimal.text|{}text[0]
+        final fun <get-text>(): kotlin/String // com.carti.ribs.channel/WireDecimal.text.<get-text>|<get-text>(){}[0]
+
+    final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/WireDecimal.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // com.carti.ribs.channel/WireDecimal.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // com.carti.ribs.channel/WireDecimal.toString|toString(){}[0]
+}
+
+final object com.carti.ribs.channel/Wire { // com.carti.ribs.channel/Wire|null[0]
+    final fun <#A1: kotlin/Any?> decodeFromJsonElement(kotlinx.serialization/DeserializationStrategy<#A1>, kotlinx.serialization.json/JsonElement): #A1 // com.carti.ribs.channel/Wire.decodeFromJsonElement|decodeFromJsonElement(kotlinx.serialization.DeserializationStrategy<0:0>;kotlinx.serialization.json.JsonElement){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> decodeFromString(kotlinx.serialization/DeserializationStrategy<#A1>, kotlin/String): #A1 // com.carti.ribs.channel/Wire.decodeFromString|decodeFromString(kotlinx.serialization.DeserializationStrategy<0:0>;kotlin.String){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> encodeToJsonElement(kotlinx.serialization/SerializationStrategy<#A1>, #A1): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/Wire.encodeToJsonElement|encodeToJsonElement(kotlinx.serialization.SerializationStrategy<0:0>;0:0){0§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?> encodeToString(kotlinx.serialization/SerializationStrategy<#A1>, #A1): kotlin/String // com.carti.ribs.channel/Wire.encodeToString|encodeToString(kotlinx.serialization.SerializationStrategy<0:0>;0:0){0§<kotlin.Any?>}[0]
+}
+
+final object com.carti.ribs.channel/WireEpochMillis : kotlinx.serialization/KSerializer<kotlin/Long> { // com.carti.ribs.channel/WireEpochMillis|null[0]
+    final val descriptor // com.carti.ribs.channel/WireEpochMillis.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireEpochMillis.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): kotlin/Long // com.carti.ribs.channel/WireEpochMillis.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, kotlin/Long) // com.carti.ribs.channel/WireEpochMillis.serialize|serialize(kotlinx.serialization.encoding.Encoder;kotlin.Long){}[0]
+}

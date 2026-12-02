@@ -1,0 +1,44 @@
+public final class com/carti/ribs/channel/Wire {
+	public static final field INSTANCE Lcom/carti/ribs/channel/Wire;
+	public final fun decodeFromJsonElement (Lkotlinx/serialization/DeserializationStrategy;Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
+	public final fun decodeFromString (Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;)Ljava/lang/Object;
+	public final fun encodeToJsonElement (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)Lkotlinx/serialization/json/JsonElement;
+	public final fun encodeToString (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/WireDecimal {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/carti/ribs/channel/WireDecimal;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getText ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/WireDecodingException : kotlinx/serialization/SerializationException {
+	public fun <init> (Ljava/lang/String;)V
+}
+
+public final class com/carti/ribs/channel/WireEpochMillis : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireEpochMillis;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Long;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;J)V
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+}
+
+public abstract interface annotation class com/carti/ribs/channel/WireRawInt : java/lang/annotation/Annotation {
+	public abstract fun value ()I
+}
+
+public final synthetic class com/carti/ribs/channel/WireRawInt$Impl : com/carti/ribs/channel/WireRawInt {
+	public fun <init> (I)V
+	public final synthetic fun value ()I
+}
+
