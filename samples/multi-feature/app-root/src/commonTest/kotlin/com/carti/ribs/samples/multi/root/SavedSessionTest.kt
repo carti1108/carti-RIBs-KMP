@@ -92,11 +92,13 @@ class SavedSessionTest {
         val save = recorder.next<Write>()
         assertEquals(Write(SavedSession.USER_NAME_KEY, "kim"), save.request)
         answer { save.respond(SecureWriteResult.Done) }
+        assertIs<FakeTodoView>(views.root.current)
 
         (views.root.current as FakeTodoView).listener!!.didTapSettings()
         (views.root.current as FakeSettingsView).listener!!.didTapLogout()
         dispatcher.scheduler.runCurrent()
         answer { recorder.next<Delete>().respond(SecureWriteResult.Done) }
+        assertIs<FakeLoginView>(views.root.current)
 
         (views.root.current as FakeLoginView).listener!!.didTapSignup()
         (views.root.current as FakeSignupView).listener!!.didTapSignup("lee")
