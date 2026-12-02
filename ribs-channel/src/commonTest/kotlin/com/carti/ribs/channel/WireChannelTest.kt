@@ -88,6 +88,21 @@ class WireChannelTest {
     }
 
     @Test
+    fun renderOfAnotherScreenDuringActionIsAlsoHeldAndFailedActionStillFlushes() {
+        val other = channel.mount("Other", CounterState.serializer(), CounterAction.serializer()) {}
+        val screen = channel.mount("Counter", CounterState.serializer(), CounterAction.serializer()) {
+            other.render(CounterState(7))
+            assertTrue(sent.none { it is ChannelMessage.Render }, "render must wait until the action ends")
+            error("boom")
+        }
+        sent.clear()
+
+        assertFailsWith<IllegalStateException> { channel.receive(action(screen.screenId, """{"kind":"reset"}""")) }
+
+        assertEquals(listOf<ChannelMessage>(ChannelMessage.Render(other.screenId, Wire.encodeToJsonElement(CounterState.serializer(), CounterState(7)))), sent)
+    }
+
+    @Test
     fun renderAfterUnmountIsAContractViolation() {
         val screen = channel.mount("Counter", CounterState.serializer(), CounterAction.serializer()) {}
         screen.unmount()

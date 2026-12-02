@@ -4,6 +4,7 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.CompositeDecoder.Companion.DECODE_DONE
 import kotlinx.serialization.encoding.Decoder
@@ -38,11 +39,16 @@ internal class WireValueDecoder(
 
     override fun decodeLong(): Long {
         val text = string("Int64 decimal string")
-        if (!INTEGER.matches(text)) fail("expected Int64 decimal string")
+        if (!JSON_INTEGER.matches(text)) fail("expected Int64 decimal string")
         return text.toLongOrNull() ?: fail("Int64 out of range")
     }
 
-    override fun decodeFloat(): Float = number("Float").toFloat()
+    // Kotlin/JS의 Float는 double이라 toFloat()가 넘치지 않는다. 범위를 직접 본다.
+    override fun decodeFloat(): Float {
+        val value = number("Float")
+        if (kotlin.math.abs(value) > Float.MAX_VALUE.toDouble()) fail("Float out of range")
+        return value.toFloat()
+    }
     override fun decodeDouble(): Double = number("Double")
 
     override fun decodeChar(): Char = string("Char").singleOrNull() ?: fail("expected one character")
@@ -66,9 +72,9 @@ internal class WireValueDecoder(
             deserializer.deserialize(this)
         } catch (e: WireDecodingException) {
             throw e
-        } catch (e: IllegalArgumentException) {
-            // 하위 serializer(sealed의 모르는 kind, 값 클래스 검사 등)가 던진 오류에 경로를 붙인다.
-            fail(e.message ?: "invalid value")
+        } catch (_: IllegalArgumentException) {
+            // 하위 serializer(kotlinx, 값 클래스 검사 등)의 메시지는 받은 값을 담을 수 있어 쓰지 않고 경로만 남긴다.
+            fail("invalid ${deserializer.descriptor.serialName} value")
         }
     }
 
@@ -85,7 +91,7 @@ internal class WireValueDecoder(
     /** 소수점·지수 없는 정수 숫자. 문자열로 온 값, 소수, 범위 밖은 실패한다. */
     internal fun integer(type: String, min: Long, max: Long): Long {
         val primitive = literal(type)
-        if (!INTEGER.matches(primitive.content)) fail("expected $type integer")
+        if (!JSON_INTEGER.matches(primitive.content)) fail("expected $type integer")
         val value = primitive.content.toLongOrNull() ?: fail("$type out of range")
         if (value !in min..max) fail("$type out of range")
         return value
@@ -99,7 +105,8 @@ internal class WireValueDecoder(
 
     private fun number(type: String): Double {
         val primitive = literal(type)
-        return primitive.content.toDoubleOrNull()?.takeIf { it.isFinite() } ?: fail("expected $type number")
+        if (!JSON_NUMBER.matches(primitive.content)) fail("expected $type number")
+        return primitive.content.toDoubleOrNull()?.takeIf { it.isFinite() } ?: fail("$type out of range")
     }
 
     private fun literal(type: String): JsonPrimitive {
@@ -111,7 +118,9 @@ internal class WireValueDecoder(
     internal fun fail(reason: String): Nothing = throw WireDecodingException("$path: $reason")
 
     private companion object {
-        val INTEGER = Regex("-?[0-9]+")
+        // JSON 문법(RFC 8259). 앞자리 0, 지수 표기 정수, 플랫폼별 접미사(`1.5f`)를 막는다.
+        val JSON_INTEGER = Regex("-?(0|[1-9][0-9]*)")
+        val JSON_NUMBER = Regex("""-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][+-]?[0-9]+)?""")
     }
 }
 
@@ -183,8 +192,9 @@ private class ObjectDecoder(
             val index = next++
             val name = descriptor.getElementName(index)
             if (name in json) return index
-            if (descriptor.isElementOptional(index)) continue
+            // Swift `decodeIfPresent`처럼 빠진 nullable 필드는 기본값이 있어도 null이다.
             if (descriptor.getElementDescriptor(index).isNullable) return index
+            if (descriptor.isElementOptional(index)) continue
             throw WireDecodingException("$path: missing field '$name'")
         }
         return DECODE_DONE
@@ -233,22 +243,35 @@ private class MapDecoder(
                 val key = pair["key"] ?: throw WireDecodingException("$path[$index]: missing field 'key'")
                 val value = pair["value"] ?: throw WireDecodingException("$path[$index]: missing field 'value'")
                 key to value
-            }.also { pairs ->
-                val duplicate = pairs.groupBy { it.first }.entries.firstOrNull { it.value.size > 1 }
-                if (duplicate != null) throw WireDecodingException("$path: duplicate key ${duplicate.key}")
             }
         }
     }
 
+    private val seenKeys = mutableSetOf<Any?>()
+
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int =
         if (next < entries.size * 2) next++ else DECODE_DONE
 
+    // 같은 키인지는 JSON 텍스트가 아니라 디코딩한 값으로 본다("1"과 "01"은 같은 Long이다).
+    // 객체 형태의 중복 키는 JSON 파서가 마지막 것만 남겨 여기서 알 수 없다.
+    override fun <T> decodeSerializableElement(
+        descriptor: SerialDescriptor,
+        index: Int,
+        deserializer: DeserializationStrategy<T>,
+        previousValue: T?,
+    ): T {
+        val value = super.decodeSerializableElement(descriptor, index, deserializer, previousValue)
+        if (index % 2 == 0 && !seenKeys.add(value)) throw WireDecodingException("$path[${index / 2}]: duplicate key")
+        return value
+    }
+
+    // 경로에는 키 값 대신 위치를 쓴다. 키는 셸이 보낸 값이다.
     override fun child(descriptor: SerialDescriptor, index: Int): WireValueDecoder {
         val (key, value) = entries[index / 2]
         return if (index % 2 == 0) {
-            WireValueDecoder(serializersModule, key, "$path{key ${index / 2}}")
+            WireValueDecoder(serializersModule, key, "$path[${index / 2}].key")
         } else {
-            WireValueDecoder(serializersModule, value, "$path[$key]")
+            WireValueDecoder(serializersModule, value, "$path[${index / 2}].value")
         }
     }
 }
@@ -264,7 +287,14 @@ private class SealedDecoder(
     override fun decodeElementIndex(descriptor: SerialDescriptor): Int = if (next < 2) next++ else DECODE_DONE
 
     override fun child(descriptor: SerialDescriptor, index: Int): WireValueDecoder = when (index) {
-        0 -> WireValueDecoder(serializersModule, json["kind"] ?: throw WireDecodingException("$path: missing field 'kind'"), "$path.kind")
+        0 -> {
+            val kind = json["kind"] ?: throw WireDecodingException("$path: missing field 'kind'")
+            val known = descriptor.getElementDescriptor(1).elementDescriptors.map { it.serialName }
+            if (kind !is JsonPrimitive || !kind.isString || kind.content !in known) {
+                throw WireDecodingException("$path.kind: unknown kind")
+            }
+            WireValueDecoder(serializersModule, kind, "$path.kind")
+        }
         else -> WireValueDecoder(serializersModule, json, path)
     }
 }

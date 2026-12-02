@@ -185,6 +185,7 @@ private class MapComposite(
         val keyDescriptor = descriptor.getElementDescriptor(0)
         val entries = keys.zip(values)
         if (isObjectKey(keyDescriptor)) {
+            require(entries.none { it.first is JsonNull }) { "wire object keys cannot be null" }
             consume(JsonObject(entries.associate { (key, value) -> (key as JsonPrimitive).content to value }))
             return
         }

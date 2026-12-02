@@ -30,7 +30,7 @@ public annotation class WireRawInt(val value: Int)
 @JvmInline
 public value class WireDecimal(public val text: String) {
     init {
-        require(PATTERN.matches(text)) { "Not a wire decimal: '$text'" }
+        require(PATTERN.matches(text)) { "Not a wire decimal string" }
     }
 
     internal object Serializer : KSerializer<WireDecimal> {

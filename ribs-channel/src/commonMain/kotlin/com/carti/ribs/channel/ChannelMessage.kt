@@ -57,8 +57,8 @@ public sealed interface ChannelMessage {
         public fun decode(text: String): ChannelMessage {
             val element = try {
                 Json.parseToJsonElement(text)
-            } catch (e: SerializationException) {
-                throw WireDecodingException("$: not JSON (${e.message})")
+            } catch (_: SerializationException) {
+                throw WireDecodingException("$: not JSON")
             }
             return fromJson(element as? JsonObject ?: throw WireDecodingException("$: expected object"))
         }

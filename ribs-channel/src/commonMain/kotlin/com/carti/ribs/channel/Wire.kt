@@ -1,7 +1,6 @@
 package com.carti.ribs.channel
 
 import kotlinx.serialization.DeserializationStrategy
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
@@ -46,8 +45,7 @@ private inline fun <T> wrapDecoding(block: () -> T): T = try {
     block()
 } catch (e: WireDecodingException) {
     throw e
-} catch (e: SerializationException) {
-    throw WireDecodingException(e.message ?: "invalid wire value")
-} catch (e: IllegalArgumentException) {
-    throw WireDecodingException(e.message ?: "invalid wire value")
+} catch (_: IllegalArgumentException) {
+    // kotlinx 메시지(파서 오류 등)는 받은 텍스트를 담을 수 있어 쓰지 않는다. SerializationException도 여기로 온다.
+    throw WireDecodingException("$: not a valid wire value")
 }
