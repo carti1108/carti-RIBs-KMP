@@ -1,0 +1,21 @@
+public final class com/carti/ribs/testing/PendingShellCall {
+	public final fun fail (Ljava/lang/Throwable;)V
+	public final fun getRequest ()Lcom/carti/ribs/testing/ShellRequest;
+	public final fun isCancelled ()Z
+}
+
+public final class com/carti/ribs/testing/ShellCallRecorder {
+	public fun <init> ()V
+	public final fun assertNoPending ()V
+	public final fun await (Lcom/carti/ribs/testing/ShellRequest;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun getRequests ()Ljava/util/List;
+	public final fun next (Lkotlin/reflect/KClass;)Lcom/carti/ribs/testing/PendingShellCall;
+}
+
+public final class com/carti/ribs/testing/ShellCallRecorderKt {
+	public static final fun respond (Lcom/carti/ribs/testing/PendingShellCall;Ljava/lang/Object;)V
+}
+
+public abstract interface class com/carti/ribs/testing/ShellRequest {
+}
+
