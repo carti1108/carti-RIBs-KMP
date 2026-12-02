@@ -18,18 +18,16 @@ import com.carti.ribs.compose.RibBackPressedCallback
 import com.carti.ribs.compose.RibSlot
 import com.carti.ribs.samples.multi.root.MultiFeatureApp
 import com.carti.ribs.samples.multi.root.RootViewControllable
+import com.carti.ribs.samples.multi.securestorage.SecureStorage
 
 /**
  * RIB 트리를 소유하는 `ViewHost`. 화면 회전에도 트리를 유지하고 화면을 떠날 때 내린다.
  * [todoBaseUrl]이 있으면 그 서버로 실제 요청을 보내고, 없으면 앱 안의 샘플 서버를 쓴다.
+ * 로그인한 이름은 [sessionStorage](Keystore)에 두어 다음 실행에서 로그인을 건너뛴다(ADR-0017).
  */
-class AppViewModel(todoBaseUrl: String?) : ViewModel(), ViewHost<RootViewControllable> {
+class AppViewModel(todoBaseUrl: String?, sessionStorage: SecureStorage) : ViewModel(), ViewHost<RootViewControllable> {
     val windowSlot = ComposeScreenSlot()
-    private val app = if (todoBaseUrl == null) {
-        MultiFeatureApp(AppComponent())
-    } else {
-        MultiFeatureApp(AppComponent(), todoBaseUrl)
-    }
+    private val app = MultiFeatureApp(AppComponent(), todoBaseUrl, sessionStorage)
 
     init {
         RibThreadingConfig.mainThreadChecker = LooperMainThreadChecker
@@ -53,7 +51,9 @@ object LooperMainThreadChecker : MainThreadChecker {
 
 class MainActivity : ComponentActivity() {
     private val viewModel: AppViewModel by viewModels {
-        viewModelFactory { initializer { AppViewModel(intent.getStringExtra(EXTRA_TODO_BASE_URL)) } }
+        viewModelFactory {
+            initializer { AppViewModel(intent.getStringExtra(EXTRA_TODO_BASE_URL), KeystoreSecureStorage(applicationContext)) }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
