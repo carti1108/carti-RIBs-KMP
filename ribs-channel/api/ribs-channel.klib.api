@@ -13,6 +13,162 @@ open annotation class com.carti.ribs.channel/WireRawInt : kotlin/Annotation { //
         final fun <get-value>(): kotlin/Int // com.carti.ribs.channel/WireRawInt.value.<get-value>|<get-value>(){}[0]
 }
 
+sealed interface com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage|null[0]
+    final class Action : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Action|null[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ChannelMessage.Action.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
+
+        final val action // com.carti.ribs.channel/ChannelMessage.Action.action|{}action[0]
+            final fun <get-action>(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ChannelMessage.Action.action.<get-action>|<get-action>(){}[0]
+        final val screenId // com.carti.ribs.channel/ChannelMessage.Action.screenId|{}screenId[0]
+            final fun <get-screenId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Action.screenId.<get-screenId>|<get-screenId>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Action.component1|component1(){}[0]
+        final fun component2(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ChannelMessage.Action.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlinx.serialization.json/JsonElement = ...): com.carti.ribs.channel/ChannelMessage.Action // com.carti.ribs.channel/ChannelMessage.Action.copy|copy(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Action.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Action.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Action.toString|toString(){}[0]
+    }
+
+    final class Mount : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Mount|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String? = ..., kotlin/String? = ...) // com.carti.ribs.channel/ChannelMessage.Mount.<init>|<init>(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
+
+        final val feature // com.carti.ribs.channel/ChannelMessage.Mount.feature|{}feature[0]
+            final fun <get-feature>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Mount.feature.<get-feature>|<get-feature>(){}[0]
+        final val parentId // com.carti.ribs.channel/ChannelMessage.Mount.parentId|{}parentId[0]
+            final fun <get-parentId>(): kotlin/String? // com.carti.ribs.channel/ChannelMessage.Mount.parentId.<get-parentId>|<get-parentId>(){}[0]
+        final val screenId // com.carti.ribs.channel/ChannelMessage.Mount.screenId|{}screenId[0]
+            final fun <get-screenId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Mount.screenId.<get-screenId>|<get-screenId>(){}[0]
+        final val slot // com.carti.ribs.channel/ChannelMessage.Mount.slot|{}slot[0]
+            final fun <get-slot>(): kotlin/String? // com.carti.ribs.channel/ChannelMessage.Mount.slot.<get-slot>|<get-slot>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Mount.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Mount.component2|component2(){}[0]
+        final fun component3(): kotlin/String? // com.carti.ribs.channel/ChannelMessage.Mount.component3|component3(){}[0]
+        final fun component4(): kotlin/String? // com.carti.ribs.channel/ChannelMessage.Mount.component4|component4(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String? = ..., kotlin/String? = ...): com.carti.ribs.channel/ChannelMessage.Mount // com.carti.ribs.channel/ChannelMessage.Mount.copy|copy(kotlin.String;kotlin.String;kotlin.String?;kotlin.String?){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Mount.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Mount.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Mount.toString|toString(){}[0]
+    }
+
+    final class Render : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Render|null[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ChannelMessage.Render.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
+
+        final val screenId // com.carti.ribs.channel/ChannelMessage.Render.screenId|{}screenId[0]
+            final fun <get-screenId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Render.screenId.<get-screenId>|<get-screenId>(){}[0]
+        final val state // com.carti.ribs.channel/ChannelMessage.Render.state|{}state[0]
+            final fun <get-state>(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ChannelMessage.Render.state.<get-state>|<get-state>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Render.component1|component1(){}[0]
+        final fun component2(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ChannelMessage.Render.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., kotlinx.serialization.json/JsonElement = ...): com.carti.ribs.channel/ChannelMessage.Render // com.carti.ribs.channel/ChannelMessage.Render.copy|copy(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Render.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Render.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Render.toString|toString(){}[0]
+    }
+
+    final class Request : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Request|null[0]
+        constructor <init>(kotlin/String, kotlin/String, kotlin/String, kotlinx.serialization.json/JsonObject) // com.carti.ribs.channel/ChannelMessage.Request.<init>|<init>(kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+
+        final val args // com.carti.ribs.channel/ChannelMessage.Request.args|{}args[0]
+            final fun <get-args>(): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/ChannelMessage.Request.args.<get-args>|<get-args>(){}[0]
+        final val capability // com.carti.ribs.channel/ChannelMessage.Request.capability|{}capability[0]
+            final fun <get-capability>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.capability.<get-capability>|<get-capability>(){}[0]
+        final val method // com.carti.ribs.channel/ChannelMessage.Request.method|{}method[0]
+            final fun <get-method>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.method.<get-method>|<get-method>(){}[0]
+        final val requestId // com.carti.ribs.channel/ChannelMessage.Request.requestId|{}requestId[0]
+            final fun <get-requestId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.requestId.<get-requestId>|<get-requestId>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.component1|component1(){}[0]
+        final fun component2(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.component2|component2(){}[0]
+        final fun component3(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.component3|component3(){}[0]
+        final fun component4(): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/ChannelMessage.Request.component4|component4(){}[0]
+        final fun copy(kotlin/String = ..., kotlin/String = ..., kotlin/String = ..., kotlinx.serialization.json/JsonObject = ...): com.carti.ribs.channel/ChannelMessage.Request // com.carti.ribs.channel/ChannelMessage.Request.copy|copy(kotlin.String;kotlin.String;kotlin.String;kotlinx.serialization.json.JsonObject){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Request.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Request.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Request.toString|toString(){}[0]
+    }
+
+    final class Response : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Response|null[0]
+        constructor <init>(kotlin/String, com.carti.ribs.channel/ShellResult) // com.carti.ribs.channel/ChannelMessage.Response.<init>|<init>(kotlin.String;com.carti.ribs.channel.ShellResult){}[0]
+
+        final val requestId // com.carti.ribs.channel/ChannelMessage.Response.requestId|{}requestId[0]
+            final fun <get-requestId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Response.requestId.<get-requestId>|<get-requestId>(){}[0]
+        final val result // com.carti.ribs.channel/ChannelMessage.Response.result|{}result[0]
+            final fun <get-result>(): com.carti.ribs.channel/ShellResult // com.carti.ribs.channel/ChannelMessage.Response.result.<get-result>|<get-result>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Response.component1|component1(){}[0]
+        final fun component2(): com.carti.ribs.channel/ShellResult // com.carti.ribs.channel/ChannelMessage.Response.component2|component2(){}[0]
+        final fun copy(kotlin/String = ..., com.carti.ribs.channel/ShellResult = ...): com.carti.ribs.channel/ChannelMessage.Response // com.carti.ribs.channel/ChannelMessage.Response.copy|copy(kotlin.String;com.carti.ribs.channel.ShellResult){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Response.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Response.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Response.toString|toString(){}[0]
+    }
+
+    final class Unmount : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Unmount|null[0]
+        constructor <init>(kotlin/String) // com.carti.ribs.channel/ChannelMessage.Unmount.<init>|<init>(kotlin.String){}[0]
+
+        final val screenId // com.carti.ribs.channel/ChannelMessage.Unmount.screenId|{}screenId[0]
+            final fun <get-screenId>(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Unmount.screenId.<get-screenId>|<get-screenId>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Unmount.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.carti.ribs.channel/ChannelMessage.Unmount // com.carti.ribs.channel/ChannelMessage.Unmount.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ChannelMessage.Unmount.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Unmount.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ChannelMessage.Unmount.toString|toString(){}[0]
+    }
+
+    final object Companion { // com.carti.ribs.channel/ChannelMessage.Companion|null[0]
+        final const val VERSION // com.carti.ribs.channel/ChannelMessage.Companion.VERSION|{}VERSION[0]
+            final fun <get-VERSION>(): kotlin/Int // com.carti.ribs.channel/ChannelMessage.Companion.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+
+        final fun decode(kotlin/String): com.carti.ribs.channel/ChannelMessage // com.carti.ribs.channel/ChannelMessage.Companion.decode|decode(kotlin.String){}[0]
+        final fun encode(com.carti.ribs.channel/ChannelMessage): kotlin/String // com.carti.ribs.channel/ChannelMessage.Companion.encode|encode(com.carti.ribs.channel.ChannelMessage){}[0]
+    }
+}
+
+sealed interface com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/ShellResult|null[0]
+    final class Failure : com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/ShellResult.Failure|null[0]
+        constructor <init>(kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ShellResult.Failure.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+        final val error // com.carti.ribs.channel/ShellResult.Failure.error|{}error[0]
+            final fun <get-error>(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ShellResult.Failure.error.<get-error>|<get-error>(){}[0]
+
+        final fun component1(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ShellResult.Failure.component1|component1(){}[0]
+        final fun copy(kotlinx.serialization.json/JsonElement = ...): com.carti.ribs.channel/ShellResult.Failure // com.carti.ribs.channel/ShellResult.Failure.copy|copy(kotlinx.serialization.json.JsonElement){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ShellResult.Failure.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ShellResult.Failure.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ShellResult.Failure.toString|toString(){}[0]
+    }
+
+    final class Success : com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/ShellResult.Success|null[0]
+        constructor <init>(kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ShellResult.Success.<init>|<init>(kotlinx.serialization.json.JsonElement){}[0]
+
+        final val value // com.carti.ribs.channel/ShellResult.Success.value|{}value[0]
+            final fun <get-value>(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ShellResult.Success.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): kotlinx.serialization.json/JsonElement // com.carti.ribs.channel/ShellResult.Success.component1|component1(){}[0]
+        final fun copy(kotlinx.serialization.json/JsonElement = ...): com.carti.ribs.channel/ShellResult.Success // com.carti.ribs.channel/ShellResult.Success.copy|copy(kotlinx.serialization.json.JsonElement){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ShellResult.Success.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ShellResult.Success.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ShellResult.Success.toString|toString(){}[0]
+    }
+
+    final class Transport : com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/ShellResult.Transport|null[0]
+        constructor <init>(kotlin/String) // com.carti.ribs.channel/ShellResult.Transport.<init>|<init>(kotlin.String){}[0]
+
+        final val message // com.carti.ribs.channel/ShellResult.Transport.message|{}message[0]
+            final fun <get-message>(): kotlin/String // com.carti.ribs.channel/ShellResult.Transport.message.<get-message>|<get-message>(){}[0]
+
+        final fun component1(): kotlin/String // com.carti.ribs.channel/ShellResult.Transport.component1|component1(){}[0]
+        final fun copy(kotlin/String = ...): com.carti.ribs.channel/ShellResult.Transport // com.carti.ribs.channel/ShellResult.Transport.copy|copy(kotlin.String){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ShellResult.Transport.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ShellResult.Transport.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ShellResult.Transport.toString|toString(){}[0]
+    }
+}
+
 final class com.carti.ribs.channel/WireDecodingException : kotlinx.serialization/SerializationException { // com.carti.ribs.channel/WireDecodingException|null[0]
     constructor <init>(kotlin/String) // com.carti.ribs.channel/WireDecodingException.<init>|<init>(kotlin.String){}[0]
 }
