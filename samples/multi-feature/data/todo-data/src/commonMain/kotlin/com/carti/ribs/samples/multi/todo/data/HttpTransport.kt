@@ -1,5 +1,7 @@
 package com.carti.ribs.samples.multi.todo.data
 
+import com.carti.ribs.ShellProvided
+
 /** 보낼 수 있는 메서드. 이 데이터 계층이 쓰는 것만 둔다. */
 enum class RequestMethod { GET, POST, PATCH, DELETE }
 
@@ -39,9 +41,9 @@ class HttpTransportException(message: String, cause: Throwable? = null) : Except
 
 /**
  * 요청을 보내고 응답을 받는다. 메서드·헤더·본문을 받은 그대로 보낸다.
- * 상태 코드 해석, 본문 해석, 인증 헤더는 호출하는 쪽이 한다.
+ * 상태 코드 해석, 본문 해석, 인증 헤더는 호출하는 쪽이 한다. 셸 기능이다(ADR-0017).
  */
-interface HttpTransport {
+interface HttpTransport : ShellProvided {
     /** 응답을 받지 못하면 [HttpTransportException]을 던진다. 호출한 코루틴이 취소되면 요청도 멈춘다. */
     suspend fun send(request: HttpRequest): HttpResponse
 }

@@ -7,7 +7,11 @@ final class MultiFeatureFlowUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
+        // 앞 테스트가 Keychain에 남긴 로그인 이름을 지우고 시작한다.
+        app.launchArguments = ["-resetSavedSession", "YES"]
         app.launch()
+        // 첫 화면은 Keychain에서 이름을 읽은 뒤 붙는다.
+        XCTAssertTrue(app.buttons["loginButton"].waitForExistence(timeout: 5))
     }
 
     func testBlankLoginShowsError() {
@@ -40,5 +44,29 @@ final class MultiFeatureFlowUITests: XCTestCase {
         app.buttons["settingsButton"].tap()
         app.buttons["logoutButton"].tap()
         XCTAssertTrue(app.buttons["loginButton"].waitForExistence(timeout: 2))
+    }
+
+    /// 로그인한 이름을 Keychain에 두고 다시 실행하면 로그인을 건너뛴다(ADR-0017). Android `SavedSessionFlowTest`와 같다.
+    func testRelaunchAfterLoginSkipsLoginUntilLogout() {
+        let field = app.textFields["nameField"]
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
+        field.typeText("carti")
+        app.buttons["loginButton"].tap()
+        XCTAssertTrue(app.staticTexts["welcomeLabel"].waitForExistence(timeout: 2))
+
+        app.terminate()
+        app.launchArguments = []
+        app.launch()
+        XCTAssertTrue(app.staticTexts["welcomeLabel"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.staticTexts["welcomeLabel"].label, "carti님의 할 일")
+
+        app.buttons["settingsButton"].tap()
+        app.buttons["logoutButton"].tap()
+        XCTAssertTrue(app.buttons["loginButton"].waitForExistence(timeout: 2))
+
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(app.buttons["loginButton"].waitForExistence(timeout: 5))
     }
 }

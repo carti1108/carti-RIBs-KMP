@@ -35,6 +35,7 @@ class RemoteTodoFlowTest {
 
     @Before
     fun setUp() {
+        clearSavedSession()
         thread(isDaemon = true) { serve() }
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val intent = Intent(context, MainActivity::class.java)

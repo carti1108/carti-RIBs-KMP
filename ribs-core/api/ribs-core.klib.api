@@ -20,6 +20,10 @@ abstract fun interface com.carti.ribs/MainThreadChecker { // com.carti.ribs/Main
     abstract fun isMainThread(): kotlin/Boolean // com.carti.ribs/MainThreadChecker.isMainThread|isMainThread(){}[0]
 }
 
+abstract fun interface com.carti.ribs/ShellCall { // com.carti.ribs/ShellCall|null[0]
+    abstract fun cancel() // com.carti.ribs/ShellCall.cancel|cancel(){}[0]
+}
+
 abstract interface <#A: com.carti.ribs/ViewControllable> com.carti.ribs/LaunchRouting : com.carti.ribs/ViewableRouting { // com.carti.ribs/LaunchRouting|null[0]
     abstract fun launch(com.carti.ribs/ViewHost<#A>, com.carti.ribs/RibState? = ...) // com.carti.ribs/LaunchRouting.launch|launch(com.carti.ribs.ViewHost<1:0>;com.carti.ribs.RibState?){}[0]
     abstract fun shutdown() // com.carti.ribs/LaunchRouting.shutdown|shutdown(){}[0]
@@ -76,6 +80,8 @@ abstract interface com.carti.ribs/Routing : com.carti.ribs/RouterScope { // com.
     abstract fun detachChild(com.carti.ribs/Routing) // com.carti.ribs/Routing.detachChild|detachChild(com.carti.ribs.Routing){}[0]
     abstract fun load() // com.carti.ribs/Routing.load|load(){}[0]
 }
+
+abstract interface com.carti.ribs/ShellProvided // com.carti.ribs/ShellProvided|null[0]
 
 abstract interface com.carti.ribs/ViewControllable // com.carti.ribs/ViewControllable|null[0]
 

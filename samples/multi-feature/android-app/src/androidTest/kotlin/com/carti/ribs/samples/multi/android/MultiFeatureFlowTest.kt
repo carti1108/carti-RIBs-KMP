@@ -16,7 +16,10 @@ import org.junit.runner.RunWith
 /** 피처 4개를 지나는 흐름. iOS `MultiFeatureFlowUITests`, 웹 `App.test.tsx`와 같은 시나리오다. */
 @RunWith(AndroidJUnit4::class)
 class MultiFeatureFlowTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val clearSession = ClearSavedSessionRule()
+
+    @get:Rule(order = 1)
     val compose = createAndroidComposeRule<MainActivity>()
 
     @Test

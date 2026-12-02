@@ -219,6 +219,13 @@ public abstract interface class com/carti/ribs/Routing : com/carti/ribs/RouterSc
 	public abstract fun load ()V
 }
 
+public abstract interface class com/carti/ribs/ShellCall {
+	public abstract fun cancel ()V
+}
+
+public abstract interface class com/carti/ribs/ShellProvided {
+}
+
 public abstract class com/carti/ribs/SimpleComponentizedBuilder : com/carti/ribs/ComponentizedBuilder {
 	public fun <init> (Lkotlin/jvm/functions/Function0;)V
 	public final fun build ()Ljava/lang/Object;
