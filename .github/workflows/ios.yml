@@ -1,0 +1,95 @@
+# iOS: Kotlin 프레임워크 두 개, Swift 어댑터 테스트, iOS 샘플 두 개의 XCUITest.
+# ci.yml과 나눠 두어 iOS(약 20분)를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
+# Swift 코드, iOS 샘플, Swift에 노출되는 공유 Kotlin 코드, 빌드 설정이 바뀔 때만 돈다.
+name: iOS
+
+on:
+  push:
+    branches: ['**']
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'ribs-core/**'
+      - 'swift/**'
+      - 'samples/login-shared/**'
+      - 'samples/ios-login/**'
+      - 'samples/multi-feature/**'
+      - '!samples/multi-feature/android-app/**'
+      - '!samples/multi-feature/export/web-app/**'
+      - '!**/*.md'
+  pull_request:
+    paths:
+      - '.github/workflows/ios.yml'
+      - 'gradle/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'ribs-core/**'
+      - 'swift/**'
+      - 'samples/login-shared/**'
+      - 'samples/ios-login/**'
+      - 'samples/multi-feature/**'
+      - '!samples/multi-feature/android-app/**'
+      - '!samples/multi-feature/export/web-app/**'
+      - '!**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: ios-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Kotlin/Native 컴파일러와 의존성(~/.konan)은 Kotlin 버전이 같으면 다시 받지 않는다.
+      - uses: actions/cache@v6
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml') }}
+          restore-keys: konan-${{ runner.os }}-
+      - uses: jdx/mise-action@v5
+        with:
+          mise_toml: |
+            [tools]
+            tuist = "4.191.5"
+      - name: Kotlin 프레임워크
+        run: >-
+          ./gradlew
+          :samples:login-shared:assembleLoginSharedDebugXCFramework
+          :samples:multi-feature:export:ios-app:assembleAppSharedDebugXCFramework
+      - name: Swift 어댑터 테스트
+        working-directory: swift/RIBsKMPSwiftUI
+        run: swift test
+      # 러너 이미지마다 설치된 시뮬레이터가 달라 이름을 고정하지 않고 사용 가능한 첫 iPhone을 쓴다.
+      - name: 시뮬레이터 고르기
+        run: |
+          udid=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
+          test -n "$udid"
+          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
+      - name: ios-login XCUITest
+        working-directory: samples/ios-login
+        run: |
+          tuist generate --no-open
+          xcodebuild test -workspace LoginSample.xcworkspace -scheme LoginSample -destination "id=$SIMULATOR_UDID"
+      - name: multi-feature XCUITest
+        working-directory: samples/multi-feature/ios
+        run: |
+          tuist generate --no-open
+          xcodebuild test -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination "id=$SIMULATOR_UDID"
+      - name: XCUITest 결과
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ios-test-results
+          path: ~/Library/Developer/Xcode/DerivedData/*/Logs/Test/
+          if-no-files-found: ignore
