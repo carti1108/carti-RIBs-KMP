@@ -5,8 +5,10 @@ import com.carti.ribs.samples.multi.securestorage.SecureReadResult
 import com.carti.ribs.samples.multi.securestorage.SecureStorage
 import com.carti.ribs.samples.multi.securestorage.SecureStorageException
 import com.carti.ribs.samples.multi.securestorage.SecureWriteResult
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
+import com.carti.ribs.testing.ShellCallRecorder
+import com.carti.ribs.testing.ShellRequest
+import com.carti.ribs.testing.next
+import com.carti.ribs.testing.respond
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestDispatcher
 import kotlin.test.AfterTest
@@ -17,11 +19,14 @@ import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** 로그인한 이름을 보안 저장소 셸 기능에 두고 다음 실행에서 이어 가는 흐름(ADR-0017). */
+/**
+ * 로그인한 이름을 보안 저장소 셸 기능에 두고 다음 실행에서 이어 가는 흐름(ADR-0017).
+ * 저장소 요청은 기록기로 받아 응답한다(ADR-0018): 이 동작이면 이 요청이 나가고, 이 응답이면 이 화면이 된다.
+ */
 class SavedSessionTest {
     private lateinit var dispatcher: TestDispatcher
     private lateinit var views: FakeViews
-    private lateinit var storage: FakeSecureStorage
+    private lateinit var recorder: ShellCallRecorder
     private var app: MultiFeatureApp? = null
 
     @BeforeTest
@@ -29,7 +34,7 @@ class SavedSessionTest {
         dispatcher = StandardTestDispatcher()
         RibCoroutinesConfig.dispatchers = SingleDispatcher(dispatcher)
         views = FakeViews()
-        storage = FakeSecureStorage()
+        recorder = ShellCallRecorder()
     }
 
     @AfterTest
@@ -40,139 +45,129 @@ class SavedSessionTest {
 
     @Test
     fun savedNameSkipsLogin() {
-        storage.values[SavedSession.USER_NAME_KEY] = "kim"
-
         start()
+
+        val read = recorder.next<Read>()
+        assertEquals(Read(SavedSession.USER_NAME_KEY), read.request)
+        answer { read.respond(SecureReadResult.Found("kim")) }
 
         val todo = assertIs<FakeTodoView>(views.root.current)
         assertEquals("kim", todo.state!!.userName)
         assertEquals(1, views.root.screens.size)
+        recorder.assertNoPending()
     }
 
     @Test
     fun nothingIsShownUntilStorageAnswers() {
-        storage.gate = CompletableDeferred()
         start()
 
         assertNull(views.root.current)
 
-        storage.gate!!.complete(Unit)
-        dispatcher.scheduler.advanceUntilIdle()
+        answer { recorder.next<Read>().respond(SecureReadResult.NotFound) }
         assertIs<FakeLoginView>(views.root.current)
     }
 
     @Test
     fun missingDeniedOrFailedReadShowsLogin() {
-        listOf<() -> Unit>(
-            {},
-            { storage.readResult = SecureReadResult.Denied },
-            { storage.failure = SecureStorageException("errSecInteractionNotAllowed (-25308)") },
-        ).forEach { arrange ->
-            setUp()
-            arrange()
-            start()
-            assertIs<FakeLoginView>(views.root.current)
+        listOf<(ShellCallRecorder) -> Unit>(
+            { it.next<Read>().respond(SecureReadResult.NotFound) },
+            { it.next<Read>().respond(SecureReadResult.Denied) },
+            { it.next<Read>().fail(SecureStorageException("errSecInteractionNotAllowed (-25308)")) },
+        ).forEach { reply ->
             tearDown()
-            app = null
+            setUp()
+            start()
+            answer { reply(recorder) }
+            assertIs<FakeLoginView>(views.root.current)
+            recorder.assertNoPending()
         }
     }
 
     @Test
-    fun loginAndSignupSaveName() {
-        start()
+    fun loginAndSignupSaveNameAndLogoutDeletesIt() {
+        startLoggedOut()
+
         (views.root.current as FakeLoginView).listener!!.didTapLogin(" kim ")
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals("kim", storage.values[SavedSession.USER_NAME_KEY])
+        dispatcher.scheduler.runCurrent()
+        val save = recorder.next<Write>()
+        assertEquals(Write(SavedSession.USER_NAME_KEY, "kim"), save.request)
+        answer { save.respond(SecureWriteResult.Done) }
 
         (views.root.current as FakeTodoView).listener!!.didTapSettings()
         (views.root.current as FakeSettingsView).listener!!.didTapLogout()
+        dispatcher.scheduler.runCurrent()
+        answer { recorder.next<Delete>().respond(SecureWriteResult.Done) }
+
         (views.root.current as FakeLoginView).listener!!.didTapSignup()
         (views.root.current as FakeSignupView).listener!!.didTapSignup("lee")
-        dispatcher.scheduler.advanceUntilIdle()
-        assertEquals("lee", storage.values[SavedSession.USER_NAME_KEY])
-    }
+        dispatcher.scheduler.runCurrent()
+        answer { recorder.next<Write>().respond(SecureWriteResult.Done) }
 
-    @Test
-    fun logoutDeletesSavedName() {
-        storage.values[SavedSession.USER_NAME_KEY] = "kim"
-        start()
-
-        (views.root.current as FakeTodoView).listener!!.didTapSettings()
-        (views.root.current as FakeSettingsView).listener!!.didTapLogout()
-        dispatcher.scheduler.advanceUntilIdle()
-
-        assertIs<FakeLoginView>(views.root.current)
-        assertTrue(SavedSession.USER_NAME_KEY !in storage.values)
-        assertEquals(listOf("read", "delete"), storage.calls)
+        assertEquals(
+            listOf(
+                Read(SavedSession.USER_NAME_KEY),
+                Write(SavedSession.USER_NAME_KEY, "kim"),
+                Delete(SavedSession.USER_NAME_KEY),
+                Write(SavedSession.USER_NAME_KEY, "lee"),
+            ),
+            recorder.requests,
+        )
+        recorder.assertNoPending()
     }
 
     @Test
     fun failedSaveKeepsUserInTodo() {
-        start()
-        storage.failure = SecureStorageException("disk full")
+        startLoggedOut()
 
         (views.root.current as FakeLoginView).listener!!.didTapLogin("kim")
-        dispatcher.scheduler.advanceUntilIdle()
+        dispatcher.scheduler.runCurrent()
+        answer { recorder.next<Write>().fail(SecureStorageException("disk full")) }
 
         assertIs<FakeTodoView>(views.root.current)
+        recorder.assertNoPending()
     }
 
     @Test
     fun stopWhileReadingCancelsRead() {
-        storage.gate = CompletableDeferred()
         start()
+        val read = recorder.next<Read>()
 
         app!!.stop()
         app = null
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertTrue(storage.cancelled)
+        assertTrue(read.isCancelled)
         assertNull(views.root.current)
+        recorder.assertNoPending()
     }
 
+    /** 앱을 시작하고 저장소 읽기 요청이 나갈 때까지 돌린다. */
     private fun start() {
-        app = MultiFeatureApp(views, FakeTodoRepository(), storage).also { it.start(views.host) }
+        app = MultiFeatureApp(views, FakeTodoRepository(), RecordingSecureStorage(recorder)).also { it.start(views.host) }
+        dispatcher.scheduler.runCurrent()
+    }
+
+    private fun startLoggedOut() {
+        start()
+        answer { recorder.next<Read>().respond(SecureReadResult.NotFound) }
+    }
+
+    /** 응답을 넣고, 그 결과로 생기는 일을 끝까지 돌린다. */
+    private fun answer(reply: () -> Unit) {
+        reply()
         dispatcher.scheduler.advanceUntilIdle()
     }
 }
 
-/** 메모리에 값을 두는 가짜 셸 기능. [gate]가 있으면 완료될 때까지 기다린다. */
-private class FakeSecureStorage : SecureStorage {
-    val values = mutableMapOf<String, String>()
-    val calls = mutableListOf<String>()
-    var readResult: SecureReadResult? = null
-    var failure: SecureStorageException? = null
-    var gate: CompletableDeferred<Unit>? = null
-    var cancelled = false
+private data class Read(val key: String) : ShellRequest<SecureReadResult>
+private data class Write(val key: String, val value: String) : ShellRequest<SecureWriteResult>
+private data class Delete(val key: String) : ShellRequest<SecureWriteResult>
 
-    override suspend fun read(key: String): SecureReadResult {
-        calls += "read"
-        await()
-        readResult?.let { return it }
-        return values[key]?.let { SecureReadResult.Found(it) } ?: SecureReadResult.NotFound
-    }
+/** [SecureStorage]의 기록용 가짜. 호출마다 요청 객체를 기록기에 넘긴다. */
+private class RecordingSecureStorage(private val recorder: ShellCallRecorder) : SecureStorage {
+    override suspend fun read(key: String): SecureReadResult = recorder.await(Read(key))
 
-    override suspend fun write(key: String, value: String): SecureWriteResult {
-        calls += "write"
-        await()
-        values[key] = value
-        return SecureWriteResult.Done
-    }
+    override suspend fun write(key: String, value: String): SecureWriteResult = recorder.await(Write(key, value))
 
-    override suspend fun delete(key: String): SecureWriteResult {
-        calls += "delete"
-        await()
-        values.remove(key)
-        return SecureWriteResult.Done
-    }
-
-    private suspend fun await() {
-        try {
-            gate?.await()
-        } catch (e: CancellationException) {
-            cancelled = true
-            throw e
-        }
-        failure?.let { throw it }
-    }
+    override suspend fun delete(key: String): SecureWriteResult = recorder.await(Delete(key))
 }
