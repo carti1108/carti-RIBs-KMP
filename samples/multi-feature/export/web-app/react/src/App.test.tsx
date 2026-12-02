@@ -58,7 +58,8 @@ beforeEach(() => {
 
 let running: WebMultiFeatureApp | null = null
 
-function startApp(todoBaseUrl = baseUrl) {
+// 저장한 로그인 이름을 셸 기능에서 비동기로 읽은 뒤 첫 화면이 붙는다(ADR-0017).
+async function startApp(todoBaseUrl = baseUrl) {
   const app = new WebMultiFeatureApp(todoBaseUrl)
   running = app
   app.start()
@@ -67,6 +68,7 @@ function startApp(todoBaseUrl = baseUrl) {
       <App rootSlot={app.rootSlot} />
     </StrictMode>,
   )
+  await screen.findByRole('button', { name: '로그인' })
   return app
 }
 
@@ -76,8 +78,8 @@ afterEach(() => {
   running = null
 })
 
-test('빈 이름으로 로그인하면 오류를 보여 준다', () => {
-  startApp()
+test('빈 이름으로 로그인하면 오류를 보여 준다', async () => {
+  await startApp()
 
   fireEvent.click(screen.getByRole('button', { name: '로그인' }))
 
@@ -85,7 +87,7 @@ test('빈 이름으로 로그인하면 오류를 보여 준다', () => {
 })
 
 test('가입 → 할 일 → 설정 → 닫기 → 로그아웃', async () => {
-  startApp()
+  await startApp()
 
   fireEvent.click(screen.getByRole('button', { name: '가입하기' }))
   fireEvent.change(screen.getByLabelText('이름'), { target: { value: 'carti' } })
@@ -111,7 +113,7 @@ test('가입 → 할 일 → 설정 → 닫기 → 로그아웃', async () => {
 })
 
 test('설정에서 뒤로 가기는 설정을 닫는다', async () => {
-  const app = startApp()
+  const app = await startApp()
   fireEvent.change(screen.getByLabelText('이름'), { target: { value: 'kim' } })
   fireEvent.click(screen.getByRole('button', { name: '로그인' }))
   await screen.findAllByRole('checkbox')
@@ -133,7 +135,7 @@ async function loginAs(name: string) {
 
 test('서버가 503이면 오류를 보여 주고 다시 시도하면 목록을 불러온다', async () => {
   failuresLeft = 1
-  startApp()
+  await startApp()
   await loginAs('kim')
 
   expect((await screen.findByRole('alert')).textContent).toBe('할 일 목록을 불러오지 못했습니다')
@@ -153,7 +155,7 @@ test('서버에 연결할 수 없으면 오류를 보여 준다', async () => {
   const port = (closed.address() as AddressInfo).port
   await new Promise((resolve) => closed.close(resolve))
 
-  startApp(`http://127.0.0.1:${port}/api`)
+  await startApp(`http://127.0.0.1:${port}/api`)
   await loginAs('kim')
 
   expect((await screen.findByRole('alert')).textContent).toBe('할 일 목록을 불러오지 못했습니다')
@@ -162,7 +164,7 @@ test('서버에 연결할 수 없으면 오류를 보여 준다', async () => {
 
 test('서버가 401이면 오류 없이 로그인 화면으로 돌아간다', async () => {
   unauthorized = true
-  startApp()
+  await startApp()
   await loginAs('kim')
 
   expect(await screen.findByRole('heading', { name: '로그인' })).toBeTruthy()
@@ -195,7 +197,7 @@ afterEach(() => {
 })
 
 async function openTodoList() {
-  startApp()
+  await startApp()
   await loginAs('kim')
   await screen.findAllByRole('checkbox')
 }

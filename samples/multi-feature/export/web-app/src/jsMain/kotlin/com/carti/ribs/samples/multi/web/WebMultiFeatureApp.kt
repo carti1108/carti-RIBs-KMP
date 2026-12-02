@@ -32,11 +32,12 @@ import kotlin.js.JsExport
  * React 앱의 진입점. 루트 RIB을 [rootSlot]에 붙인다.
  * StrictMode의 이중 마운트와 겹치지 않도록 컴포넌트 밖(main.tsx)에서 [start]·[stop]을 부른다.
  * 할 일 목록은 [todoBaseUrl] 아래 `/todos`로 실제 요청을 보내 가져온다(ADR-0013).
+ * 로그인한 이름은 메모리 저장소에 둔다. 페이지를 새로 고치면 다시 로그인한다(ADR-0017).
  */
 @JsExport
 class WebMultiFeatureApp(todoBaseUrl: String) {
     val rootSlot: ScreenSlot = ScreenSlot()
-    private val app = MultiFeatureApp(WebAppComponent(), todoBaseUrl)
+    private val app = MultiFeatureApp(WebAppComponent(), todoBaseUrl, MemorySecureStorage())
 
     fun start() {
         app.start(
