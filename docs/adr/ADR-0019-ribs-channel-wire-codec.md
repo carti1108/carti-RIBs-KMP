@@ -31,7 +31,7 @@
   (4) git submodule이나 Gradle 다운로드로 픽스처 받기: 원본과 늘 같다. 대신 CI·Windows 설정이 늘고, 픽스처를 갱신할 때 차이가 이 레포 diff에 보이지 않는다. 기각.
 - 결과:
   - 알려진 한계: 객체 형태 Map의 중복 키는 JSON 파서가 마지막 것만 남겨 막지 못한다. 사용자 값 클래스 원소·키는 정렬하지 않는다. 문자열 정렬은 UTF-16 순서라 Swift(유니코드 스칼라 순서)와 BMP 밖 문자에서 다를 수 있다.
-  - 테스트는 JVM·JS(Node·ChromeHeadless)에서만 돈다. Kotlin/Native(iOS·macOS) 컴파일과 테스트는 로컬(Windows)과 CI(Linux) 모두에서 확인하지 않는다.
+  - 테스트는 CI `ci.yml`에서 JVM·JS(Node·ChromeHeadless), `ios.yml`에서 Kotlin/Native(`macosArm64Test`)로 돈다. iOS 타깃은 컴파일만 하지 않고 macOS 테스트로 대신한다. Windows 개발 PC에서는 Native를 확인할 수 없다.
   - 계약 타입은 kotlinx.serialization 플러그인을 쓰는 모듈에 둔다.
   - wire 형식을 바꾸려면 이 레포와 carti-RIBs-Swift의 픽스처를 함께 갱신한다.
   - 웹에서 채널을 쓰는 앱만 직렬화 비용(gzip 약 57KB, ADR-0012 실측)을 낸다.
