@@ -46,3 +46,4 @@
 | [ADR-0018](ADR-0018-shell-call-recorder.md) | 셸 기능 테스트는 범용 기록기 `ShellCallRecorder`와 기능별 기록용 가짜로 한다 | 채택 | 2026-12-02 |
 | [ADR-0019](ADR-0019-ribs-channel-wire-codec.md) | wire v1 채널은 `ribs-channel` 모듈에 두고, 값 코덱은 SerialDescriptor를 읽는 전용 Encoder/Decoder로 만든다 | 채택(일부 ADR-0020이 대체) | 2026-12-02 |
 | [ADR-0020](ADR-0020-kotlin-wire-type-table.md) | Kotlin 계약 타입은 중립 이름 표를 따르고, `kind`는 타입 이름에서 만들며, 스키마는 `WireSchema`가 쓴다 | 채택 | 2026-12-03 |
+| [ADR-0021](ADR-0021-ios-boundary-via-channel.md) | iOS·macOS 경계를 wire 채널과 스키마에서 생성한 Swift 타입으로 바꾼다 (실측 전 제안) | 제안 | 2026-12-03 |
