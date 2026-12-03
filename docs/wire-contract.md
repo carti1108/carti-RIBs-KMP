@@ -1,0 +1,58 @@
+# wire 계약 쓰기 (`ribs-channel`)
+
+다른 언어 셸과 채널로 주고받는 화면 상태·액션을 Kotlin으로 쓰는 법이다. 형식 자체는 carti-RIBs-Swift `docs/wire-format.md`가 기준이다. 이 레포의 결정은 [ADR-0019](adr/ADR-0019-ribs-channel-wire-codec.md)(코덱)와 [ADR-0020](adr/ADR-0020-kotlin-wire-type-table.md)(타입 표, `kind`, 스키마)에 있다.
+
+## 타입 표
+
+| 중립 이름 | Kotlin | wire |
+|---|---|---|
+| `bool` | `Boolean` | `true`/`false` |
+| `int8`·`int16`·`int32` | `Byte`·`Short`·`Int` | 정수 숫자 |
+| `uint8`·`uint16`·`uint32` | `UByte`·`UShort`·`UInt` | 정수 숫자 |
+| `int64`·`uint64` | `Long`·`ULong` | 10진 문자열 |
+| `float32`·`float64` | `Float`·`Double` | 숫자 |
+| `decimal` | `WireDecimal` | 10진 문자열 |
+| `string` | `String` | 문자열 |
+| `timestamp-ms` | `@Serializable(with = WireEpochMillis::class) Long` | epoch 밀리초 정수 |
+| `url` | `@Serializable(with = WireUrl::class) String` | 문자열 |
+| `uuid` | `@Serializable(with = WireUuid::class) String` | 문자열 |
+| `bytes` | `@Serializable(with = WireBytes::class) String` | Base64 문자열 |
+
+- Swift `Int`는 `int32`다. 32비트를 넘을 수 있는 값은 양쪽 계약에서 `Long`(`Int64`)을 쓴다.
+- `List`·`Set`은 배열, `Map<String, V>`와 문자열 enum 키 Map은 객체, 그 밖의 키는 `[{"key", "value"}]`다.
+- `data class`는 객체, sealed는 `{"kind": …, 필드…}`, 값 없는 `enum class`는 이름 문자열이다.
+
+## 이름 규칙
+
+```kotlin
+@Serializable
+sealed interface TodoViewAction {
+    @Serializable data object Refresh : TodoViewAction            // {"kind":"refresh"}
+    @Serializable data class LoadPage(val value: Page<Todo>) : TodoViewAction  // {"kind":"loadPage","value":…}
+}
+
+@Serializable
+enum class Channel {
+    @WireRawString("email") email,
+    @WireRawString("push_notification") push,   // wire "push_notification", 스키마 case 이름 push
+}
+
+@Serializable
+enum class Priority { @WireRawInt(0) low, @WireRawInt(5) normal }  // wire 0, 5
+```
+
+- `kind`는 하위 타입 이름의 첫 글자를 소문자로 바꾼 값이다. `@SerialName`으로 바꾸지 않는다.
+- sealed case에 `kind` 프로퍼티를 두지 않는다.
+- 이름 없는 Swift 연관값은 Kotlin에서 `value`(하나), `arg0`…(여럿)으로 쓴다.
+- 제네릭은 계약 안에서 타입 인자 조합 하나로만 쓴다(`Page<Todo>`만, `Page<Tag>`와 함께 쓰지 않는다).
+- 제네릭은 `data class`에만 쓴다. 약어로 시작하는 이름은 `UrlChanged`처럼 쓴다(`kind`가 `urlChanged`).
+
+## 스키마 만들기
+
+```kotlin
+val schema = WireSchema.build(
+    listOf(WireSchema.Feature("Todo", TodoViewState.serializer().descriptor, TodoViewAction.serializer().descriptor)),
+)
+```
+
+Swift `bridge-gen --schema-out`과 같은 형식이다. Swift 전용 필드(`interfaceModule`, `label`)는 없고, sealed case는 `kind` 이름순이다.
