@@ -43,7 +43,44 @@ class WireValuesFixtureTest {
 
         assertEquals(original.size, actions.size)
         assertEquals(SampleViewAction.Refresh, actions[0])
-        assertEquals(SampleViewAction.Transfer(WireDecimal("-0.05"), Long.MIN_VALUE), actions.last())
+        assertEquals(SampleViewAction.Saved(SaveResult.Failure(FetchError.Denied)), actions.last())
         assertJsonValueEquals(original, Wire.encodeToJsonElement(serializer, actions))
+    }
+
+    @Test
+    fun adr0040ActionsDecodeToExpectedKotlinValues() {
+        val actions = Wire.decodeFromString(
+            ListSerializer(SampleViewAction.serializer()),
+            WireFixtures.text("values/SampleViewAction.json"),
+        )
+
+        assertEquals(
+            listOf(
+                SampleViewAction.Seek(Int.MIN_VALUE),
+                SampleViewAction.Seek(Int.MAX_VALUE),
+                SampleViewAction.LoadPage(Page(listOf(Tag("a", 1u)), "c2")),
+                SampleViewAction.LoadPage(Page(emptyList(), null)),
+                SampleViewAction.Evaluate(Expr.Sum(listOf(Expr.Number(1), Expr.Negate(Expr.Number(2))))),
+                SampleViewAction.Browse(Folder("root", listOf(Folder("a", listOf(Folder("b", emptyList())))))),
+                SampleViewAction.Fetched(FetchResult.Success(Tag("swift", 3u))),
+                SampleViewAction.Fetched(FetchResult.Failure(FetchError.Denied)),
+                SampleViewAction.Fetched(FetchResult.Failure(FetchError.NotFound("/todos/9"))),
+                SampleViewAction.Fetched(FetchResult.Transport("offline")),
+                SampleViewAction.Saved(SaveResult.Success),
+                SampleViewAction.Saved(SaveResult.Failure(FetchError.Denied)),
+            ),
+            actions.takeLast(12),
+        )
+    }
+
+    @Test
+    fun voidSuccessIgnoresValueWhenPresent() {
+        val result = Wire.decodeFromString(SaveResult.serializer(), """{"kind":"success","value":1}""")
+
+        assertEquals(SaveResult.Success, result)
+        assertJsonValueEquals(
+            Json.parseToJsonElement("""{"kind":"success"}"""),
+            Wire.encodeToJsonElement(SaveResult.serializer(), result),
+        )
     }
 }

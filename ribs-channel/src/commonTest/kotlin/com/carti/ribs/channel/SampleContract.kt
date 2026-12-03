@@ -3,9 +3,10 @@ package com.carti.ribs.channel
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// carti-RIBs-Swift Tests/BridgeGenFixtures/Sample/Interface/SampleInterface.swift(e36b1ee)와 같은 계약.
+// carti-RIBs-Swift Tests/BridgeGenFixtures/Sample/Interface/SampleInterface.swift(b2f2239)와 같은 계약.
 // Swift Int·Int32 → Int, Int8 → Byte, Int16 → Short, UInt8/16/32 → UByte/UShort/UInt, Int64/UInt64 → Long/ULong,
 // Date → @Serializable(with = WireEpochMillis::class) Long, Decimal → WireDecimal, URL·UUID·Data → String.
+// ADR-0040 항목(Page·Expr·Folder·셸 기능 결과)은 @SerialName 없이 하위 클래스 이름으로 kind를 정한다.
 
 @Serializable
 enum class Priority {
@@ -46,6 +47,63 @@ sealed interface Badge {
     @Serializable
     @SerialName("label")
     data class Label(val text: String, @Serializable(with = WireEpochMillis::class) val until: Long?) : Badge
+}
+
+/** Swift `Page<Item>`. 계약에서는 `Page<Tag>` 하나로만 쓴다(ADR-0040 결정 4). */
+@Serializable
+data class Page<Item>(val items: List<Item>, val nextCursor: String?)
+
+/** 재귀 enum(Swift `indirect enum Expr`). */
+@Serializable
+sealed interface Expr {
+    @Serializable
+    data class Number(val value: Int) : Expr
+
+    @Serializable
+    data class Sum(val value: List<Expr>) : Expr
+
+    @Serializable
+    data class Negate(val value: Expr) : Expr
+}
+
+/** 재귀 struct. */
+@Serializable
+data class Folder(val name: String, val children: List<Folder>)
+
+/** 셸 기능의 오류 타입. 연관값이 없는 case도 `{"kind": …}` 객체다. */
+@Serializable
+sealed interface FetchError {
+    @Serializable
+    data object Denied : FetchError
+
+    @Serializable
+    data class NotFound(val path: String) : FetchError
+}
+
+/** 값을 돌려주는 셸 기능 결과. */
+@Serializable
+sealed interface FetchResult {
+    @Serializable
+    data class Success(val value: Tag) : FetchResult
+
+    @Serializable
+    data class Failure(val error: FetchError) : FetchResult
+
+    @Serializable
+    data class Transport(val message: String) : FetchResult
+}
+
+/** `Void`를 돌려주는 셸 기능 결과. */
+@Serializable
+sealed interface SaveResult {
+    @Serializable
+    data object Success : SaveResult
+
+    @Serializable
+    data class Failure(val error: FetchError) : SaveResult
+
+    @Serializable
+    data class Transport(val message: String) : SaveResult
 }
 
 @Serializable
@@ -124,4 +182,22 @@ sealed interface SampleViewAction {
     @Serializable
     @SerialName("transfer")
     data class Transfer(val amount: WireDecimal, val to: Long) : SampleViewAction
+
+    @Serializable
+    data class Seek(val offset: Int) : SampleViewAction
+
+    @Serializable
+    data class LoadPage(val value: Page<Tag>) : SampleViewAction
+
+    @Serializable
+    data class Evaluate(val value: Expr) : SampleViewAction
+
+    @Serializable
+    data class Browse(val value: Folder) : SampleViewAction
+
+    @Serializable
+    data class Fetched(val value: FetchResult) : SampleViewAction
+
+    @Serializable
+    data class Saved(val value: SaveResult) : SampleViewAction
 }
