@@ -1,9 +1,10 @@
 # wire v1 공용 픽스처 (복사본)
 
-carti-RIBs-Swift `Fixtures/wire/`의 복사본이다(ADR-0019). 원본 설명은 그쪽 `Fixtures/wire/README.md`에 있다.
+carti-RIBs-Swift `Fixtures/wire/`의 복사본이다(ADR-0019, ADR-0020). 원본 설명은 그쪽 `Fixtures/wire/README.md`에 있다.
 
-- 출처: https://github.com/carti1108/carti-RIBs-Swift/tree/e36b1eebcad471d4a3e9f086a5c11d3f08098f89/Fixtures/wire
-- 출처 커밋: `e36b1eebcad471d4a3e9f086a5c11d3f08098f89`
+- 출처: https://github.com/carti1108/carti-RIBs-Swift/tree/b2f22391e4ab8789c32a412429e1b5bbb265e028/Fixtures/wire
+- 출처 커밋: `b2f22391e4ab8789c32a412429e1b5bbb265e028`
+- `schema/Sample.json`은 Fixtures 밖의 `Tests/BridgeGenFixtures/Snapshots/schema.json`(같은 커밋)이다. 같은 계약의 Swift `--schema-out` 결과다.
 - 파일은 고치지 않는다. 원본이 바뀌면 새 커밋에서 통째로 다시 복사하고 위 커밋을 바꾼다. 차이는 이 레포 diff로 검토한다.
 
 `ribs-channel`의 `generateWireFixtures` 태스크가 이 폴더를 commonTest용 Kotlin 상수(`WireFixtures`)로 만든다. JS·Native 테스트는 파일을 읽을 수 없어서다.
@@ -13,3 +14,4 @@ carti-RIBs-Swift `Fixtures/wire/`의 복사본이다(ADR-0019). 원본 설명은
 | `values/` | 디코딩한 뒤 다시 인코딩하면 원본과 같은 JSON 값 |
 | `invalid/` | 항목마다 디코딩 실패 |
 | `envelopes/` | 채널 메시지 여섯 종류 왕복 |
+| `schema/` | Kotlin `WireSchema`가 같은 계약에서 만든 스키마와 비교(Swift 전용 필드 `interfaceModule`·`label`은 빼고) |
