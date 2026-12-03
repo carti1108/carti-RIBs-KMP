@@ -5,37 +5,49 @@ import kotlinx.serialization.SerializationStrategy
 import kotlinx.serialization.json.JsonElement
 
 /**
- * 앱당 하나인 코어 쪽 채널(carti-RIBs-Swift ADR-0037, `Sources/RIBsChannel`과 같은 동작).
- * 화면을 `screenId`로 등록하고, 셸에서 온 액션을 그 화면에 넘긴다. 셸로 보낼 메시지는 [send]로 내보낸다.
+ * 앱당 하나인 코어 쪽 채널(carti-RIBs-Swift ADR-0037·ADR-0041, `Sources/RIBsChannel`과 같은 동작).
+ * 화면 id를 발급하고 화면 id 트리를 관리하며, 셸에서 온 액션을 그 화면에 넘긴다. 셸로 보낼 메시지는 [send]로 내보낸다.
  *
- * - `mount` 전이나 `unmount` 뒤에 온 그 id의 액션은 버린다.
+ * 화면 트리:
+ * - 화면은 활성([ChannelScreen.setActive])이고 배치됐을([ChannelScreen.placeAtRoot], [ChannelScreen.placeIn]) 때 `mount`한다.
+ *   부모 아래 배치한 화면은 부모가 올라가 있을 때만 올라간다. 부모가 올라가면 기다리던 자식을 만든 순서대로 올린다.
+ * - 화면이 내려가면 자식부터 깊은 순서로 `unmount`한다. 다른 자리로 옮기면 `unmount` 뒤 새 자리로 `mount`한다.
+ * - 다시 올라가면 같은 id로 `mount`하고 마지막 상태를 바로 뒤에 `render`로 보낸다.
+ * - 슬롯 이름은 검사하지 않는다. 부모 계약이 선언한 슬롯인지는 셸의 생성 스토어가 본다(carti-RIBs-Swift와 같음).
+ *
+ * 액션과 render:
+ * - 올라가 있지 않은 화면의 액션은 버린다.
  * - 액션 하나를 처리하는 동안 생긴 `render`는 화면마다 마지막 상태 하나만 처리가 끝난 뒤 보낸다(다른 화면 포함).
- *   그 사이에 화면이 내려가면 그 `render`는 보내지 않는다. 처리 밖(코루틴 등)에서 부른 `render`는 바로 보낸다.
+ *   `mount`·`unmount`는 바로 보낸다. 그 사이에 화면이 내려가면 그 `render`는 보내지 않는다. 처리 밖(코루틴 등)에서 부른 `render`는 바로 보낸다.
  * - 액션 처리가 예외로 끝나도 그때까지 모인 `render`는 보낸 뒤 예외를 다시 던진다. `render`는 상태 전체 스냅숏이라
  *   셸 화면이 코어가 마지막으로 그린 상태와 어긋나지 않게 한다.
- * - 셸 기능 요청(`request`/`response`)은 아직 다루지 않는다. 받은 `response`는 버린다(이슈 #11에서 연결).
+ * - 셸 기능 요청(`request`/`response`)은 아직 다루지 않는다. 받은 `response`는 버린다(이슈 #27).
  *
  * 한 스레드(메인)에서만 쓴다(ADR-0005). 셸은 [receive]를 UI 스레드에서 부른다.
  */
 public class WireChannel(private val send: (String) -> Unit) {
-    private val screens = mutableMapOf<String, Registered<*>>()
+    /** 닫지 않은 화면. 만든 순서다. 자식을 다시 올리는 순서가 된다. */
+    private val screens = linkedMapOf<String, ChannelScreen<*>>()
+
+    /** 올라간 화면과 올라갈 때의 자리. */
+    private val mounted = mutableMapOf<String, Placement>()
     private var nextId = 1
     private var pendingRenders: LinkedHashMap<String, JsonElement>? = null
 
-    /** 화면 하나를 등록하고 `mount`를 보낸다. 셸에서 온 그 화면의 액션은 [actions]로 디코딩해 [onAction]에 넘긴다. */
-    public fun <S, A> mount(
+    /**
+     * 화면 하나를 만든다. 아직 `mount`를 보내지 않는다. 활성이 되고 배치되면 올라간다.
+     * 셸에서 온 그 화면의 액션은 [actions]로 디코딩해 [onAction]에 넘긴다.
+     */
+    public fun <S, A> screen(
         feature: String,
         state: SerializationStrategy<S>,
         actions: DeserializationStrategy<A>,
-        parentId: String? = null,
-        slot: String? = null,
         onAction: (A) -> Unit,
     ): ChannelScreen<S> {
         require(feature.isNotBlank()) { "feature must not be blank" }
         val screenId = (nextId++).toString()
-        val screen = ChannelScreen(this, screenId, state)
-        screens[screenId] = Registered(actions, onAction)
-        emit(ChannelMessage.Mount(screenId, feature, parentId, slot))
+        val screen = ChannelScreen(this, screenId, feature, state) { onAction(Wire.decodeFromJsonElement(actions, it)) }
+        screens[screenId] = screen
         return screen
     }
 
@@ -51,8 +63,53 @@ public class WireChannel(private val send: (String) -> Unit) {
         }
     }
 
+    internal fun isMounted(screenId: String): Boolean = screenId in mounted
+
+    /** 화면의 활성·배치가 바뀌었을 때 부른다. 올라가야 하면 올리고, 내려가야 하면 자식부터 내린다. */
+    internal fun update(screen: ChannelScreen<*>) {
+        val target = screen.requestedPlacement?.takeIf { it.parentId == null || it.parentId in mounted }
+        val current = mounted[screen.screenId]
+        if (current == target) return
+        if (current != null) unmountSubtree(screen.screenId)
+        if (target != null) mount(screen, target)
+    }
+
+    internal fun close(screen: ChannelScreen<*>) {
+        if (screens.remove(screen.screenId) == null) return
+        if (screen.screenId in mounted) unmountSubtree(screen.screenId)
+    }
+
+    internal fun render(screenId: String, state: JsonElement) {
+        check(screenId in mounted) { "Screen $screenId is not mounted" }
+        val pending = pendingRenders
+        if (pending == null) {
+            emit(ChannelMessage.Render(screenId, state))
+        } else {
+            pending.remove(screenId)
+            pending[screenId] = state
+        }
+    }
+
+    private fun mount(screen: ChannelScreen<*>, placement: Placement) {
+        mounted[screen.screenId] = placement
+        emit(ChannelMessage.Mount(screen.screenId, screen.feature, placement.parentId, placement.slot))
+        screen.lastState?.let { render(screen.screenId, it) }
+        screens.values
+            .filter { it.requestedPlacement?.parentId == screen.screenId && it.screenId !in mounted }
+            .forEach(::update)
+    }
+
+    private fun unmountSubtree(screenId: String) {
+        mounted.filterValues { it.parentId == screenId }.keys
+            .sortedBy { it.toInt() }
+            .forEach(::unmountSubtree)
+        mounted.remove(screenId)
+        pendingRenders?.remove(screenId)
+        emit(ChannelMessage.Unmount(screenId))
+    }
+
     private fun deliver(message: ChannelMessage.Action) {
-        val screen = screens[message.screenId] ?: return
+        val screen = screens[message.screenId]?.takeIf { it.screenId in mounted } ?: return
         check(pendingRenders == null) { "receive() must not be called while an action is being handled" }
         pendingRenders = LinkedHashMap()
         try {
@@ -64,46 +121,92 @@ public class WireChannel(private val send: (String) -> Unit) {
         }
     }
 
-    internal fun render(screenId: String, state: JsonElement) {
-        check(screenId in screens) { "Screen $screenId rendered after unmount" }
-        val pending = pendingRenders
-        if (pending == null) {
-            emit(ChannelMessage.Render(screenId, state))
-        } else {
-            pending.remove(screenId)
-            pending[screenId] = state
-        }
-    }
-
-    internal fun unmount(screenId: String) {
-        if (screens.remove(screenId) == null) return
-        pendingRenders?.remove(screenId)
-        emit(ChannelMessage.Unmount(screenId))
-    }
-
     private fun emit(message: ChannelMessage) = send(ChannelMessage.encode(message))
-
-    private class Registered<A>(
-        private val actions: DeserializationStrategy<A>,
-        private val onAction: (A) -> Unit,
-    ) {
-        fun handle(action: JsonElement) = onAction(Wire.decodeFromJsonElement(actions, action))
-    }
 }
 
-/** [WireChannel.mount]로 등록한 화면. 상태를 [render]로 보내고, 화면이 내려가면 [unmount]한다. */
+/** 화면이 놓인 자리. 부모가 없으면 맨 위 화면이다. */
+internal data class Placement(val parentId: String?, val slot: String?)
+
+/**
+ * [WireChannel.screen]으로 만든 화면 하나. 두 가지가 모두 맞을 때 `mount`한다.
+ * - 활성: 인터랙터가 활성일 때 `setActive(true)`, `willResignActive`에서 `setActive(false)`.
+ * - 배치: 맨 위 화면은 [placeAtRoot], 부모가 자식을 보여 줄 때 [placeIn], 뗄 때 [removeFromParent].
+ *
+ * 다 쓰면 [close]한다. 닫은 화면은 다시 쓸 수 없다.
+ */
 public class ChannelScreen<S> internal constructor(
     private val channel: WireChannel,
     public val screenId: String,
-    private val state: SerializationStrategy<S>,
+    internal val feature: String,
+    private val stateSerializer: SerializationStrategy<S>,
+    private val onAction: (JsonElement) -> Unit,
 ) {
-    /** 상태 전체 스냅숏을 보낸다. [unmount] 뒤에 부르면 계약 위반이다. */
-    public fun render(state: S) {
-        channel.render(screenId, Wire.encodeToJsonElement(this.state, state))
+    private var placement: Placement? = null
+    private var closed = false
+
+    /** 마지막으로 render한 상태. 다시 올라갈 때 보낸다. */
+    internal var lastState: JsonElement? = null
+        private set
+
+    public var isActive: Boolean = false
+        private set
+
+    /** 셸이 이 화면을 알고 있는지. `mount`를 보낸 뒤부터 `unmount`를 보내기 전까지 true다. */
+    public val isMounted: Boolean get() = channel.isMounted(screenId)
+
+    /** 활성이고 배치됐을 때의 자리. */
+    internal val requestedPlacement: Placement? get() = if (isActive) placement else null
+
+    /** 인터랙터 활성 여부. 배치된 화면이면 `mount`·`unmount`가 따라 나간다. */
+    public fun setActive(active: Boolean) {
+        checkOpen()
+        if (isActive == active) return
+        isActive = active
+        channel.update(this)
     }
 
-    /** `unmount`를 보내고 등록을 지운다. 두 번 불러도 한 번만 보낸다. */
-    public fun unmount() {
-        channel.unmount(screenId)
+    /** 부모 없는 맨 위 화면으로 둔다. */
+    public fun placeAtRoot() {
+        setPlacement(Placement(parentId = null, slot = null))
     }
+
+    /** 부모 화면([parentId])의 [slot]에 둔다. 슬롯 이름은 부모 계약이 선언한 이름(`WireSchema.Feature.slots`)이다. */
+    public fun placeIn(parentId: String, slot: String) {
+        require(parentId != screenId) { "Screen $screenId cannot be placed in itself" }
+        setPlacement(Placement(parentId, slot))
+    }
+
+    /** 자리에서 뺀다. 올라가 있었으면 자식과 함께 `unmount`한다. */
+    public fun removeFromParent() {
+        setPlacement(null)
+    }
+
+    /**
+     * 상태 전체 스냅숏을 보낸다. 액션을 처리하는 중이면 그 액션이 끝날 때 마지막 상태만 보낸다.
+     * 올라가 있지 않으면 기억했다가 올라갈 때 보낸다. [close] 뒤에 부르면 계약 위반이다.
+     */
+    public fun render(state: S) {
+        checkOpen()
+        val json = Wire.encodeToJsonElement(stateSerializer, state)
+        lastState = json
+        if (isMounted) channel.render(screenId, json)
+    }
+
+    /** 화면을 닫는다. 올라가 있었으면 자식과 함께 `unmount`한다. 두 번 불러도 한 번만 보낸다. */
+    public fun close() {
+        if (closed) return
+        closed = true
+        channel.close(this)
+    }
+
+    internal fun handle(action: JsonElement) = onAction(action)
+
+    private fun setPlacement(placement: Placement?) {
+        checkOpen()
+        if (this.placement == placement) return
+        this.placement = placement
+        channel.update(this)
+    }
+
+    private fun checkOpen() = check(!closed) { "Screen $screenId is closed" }
 }

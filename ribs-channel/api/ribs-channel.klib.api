@@ -177,17 +177,26 @@ sealed interface com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/
 }
 
 final class <#A: kotlin/Any?> com.carti.ribs.channel/ChannelScreen { // com.carti.ribs.channel/ChannelScreen|null[0]
+    final val isMounted // com.carti.ribs.channel/ChannelScreen.isMounted|{}isMounted[0]
+        final fun <get-isMounted>(): kotlin/Boolean // com.carti.ribs.channel/ChannelScreen.isMounted.<get-isMounted>|<get-isMounted>(){}[0]
     final val screenId // com.carti.ribs.channel/ChannelScreen.screenId|{}screenId[0]
         final fun <get-screenId>(): kotlin/String // com.carti.ribs.channel/ChannelScreen.screenId.<get-screenId>|<get-screenId>(){}[0]
 
+    final var isActive // com.carti.ribs.channel/ChannelScreen.isActive|{}isActive[0]
+        final fun <get-isActive>(): kotlin/Boolean // com.carti.ribs.channel/ChannelScreen.isActive.<get-isActive>|<get-isActive>(){}[0]
+
+    final fun close() // com.carti.ribs.channel/ChannelScreen.close|close(){}[0]
+    final fun placeAtRoot() // com.carti.ribs.channel/ChannelScreen.placeAtRoot|placeAtRoot(){}[0]
+    final fun placeIn(kotlin/String, kotlin/String) // com.carti.ribs.channel/ChannelScreen.placeIn|placeIn(kotlin.String;kotlin.String){}[0]
+    final fun removeFromParent() // com.carti.ribs.channel/ChannelScreen.removeFromParent|removeFromParent(){}[0]
     final fun render(#A) // com.carti.ribs.channel/ChannelScreen.render|render(1:0){}[0]
-    final fun unmount() // com.carti.ribs.channel/ChannelScreen.unmount|unmount(){}[0]
+    final fun setActive(kotlin/Boolean) // com.carti.ribs.channel/ChannelScreen.setActive|setActive(kotlin.Boolean){}[0]
 }
 
 final class com.carti.ribs.channel/WireChannel { // com.carti.ribs.channel/WireChannel|null[0]
     constructor <init>(kotlin/Function1<kotlin/String, kotlin/Unit>) // com.carti.ribs.channel/WireChannel.<init>|<init>(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 
-    final fun <#A1: kotlin/Any?, #B1: kotlin/Any?> mount(kotlin/String, kotlinx.serialization/SerializationStrategy<#A1>, kotlinx.serialization/DeserializationStrategy<#B1>, kotlin/String? = ..., kotlin/String? = ..., kotlin/Function1<#B1, kotlin/Unit>): com.carti.ribs.channel/ChannelScreen<#A1> // com.carti.ribs.channel/WireChannel.mount|mount(kotlin.String;kotlinx.serialization.SerializationStrategy<0:0>;kotlinx.serialization.DeserializationStrategy<0:1>;kotlin.String?;kotlin.String?;kotlin.Function1<0:1,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
+    final fun <#A1: kotlin/Any?, #B1: kotlin/Any?> screen(kotlin/String, kotlinx.serialization/SerializationStrategy<#A1>, kotlinx.serialization/DeserializationStrategy<#B1>, kotlin/Function1<#B1, kotlin/Unit>): com.carti.ribs.channel/ChannelScreen<#A1> // com.carti.ribs.channel/WireChannel.screen|screen(kotlin.String;kotlinx.serialization.SerializationStrategy<0:0>;kotlinx.serialization.DeserializationStrategy<0:1>;kotlin.Function1<0:1,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
     final fun receive(kotlin/String) // com.carti.ribs.channel/WireChannel.receive|receive(kotlin.String){}[0]
 }
 
