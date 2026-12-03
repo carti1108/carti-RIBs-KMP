@@ -87,3 +87,30 @@ list.render(state)                // 올라가 있지 않으면 기억했다가 
 - 화면이 내려가면(비활성, `removeFromParent`, `close`) 자식부터 깊은 순서로 `unmount`한다. 다시 올라가면 같은 id로 `mount`하고 마지막 상태를 다시 보낸다.
 - 슬롯 이름은 부모 계약의 `slots`에 있는 이름을 쓴다. 코어는 검사하지 않고, 셸의 생성 스토어가 검사한다.
 - 규칙은 carti-RIBs-Swift `docs/wire-format.md` "화면 수명"·"화면 트리"(ADR-0041)와 같다.
+
+## 셸 기능 부르기 (`WireChannel.call`)
+
+```kotlin
+@Serializable data class ReadArgs(val key: String)
+@Serializable sealed interface StorageError { @Serializable data object Denied : StorageError }
+
+val read = ShellMethod("read", ReadArgs.serializer(), String.serializer().nullable, StorageError.serializer())
+val storage = ShellCapability("SecureStorage", listOf(read))
+
+// 채널 어댑터: ADR-0017 인터페이스를 구현하고 wire 결과를 그 기능의 결과로 바꾼다.
+class ChannelSecureStorage(private val channel: WireChannel) : SecureStorage {
+    override suspend fun read(key: String): SecureReadResult = try {
+        when (val result = channel.call(storage, read, ReadArgs(key))) {
+            is ShellCallResult.Success -> result.value?.let(SecureReadResult::Found) ?: SecureReadResult.NotFound
+            is ShellCallResult.Failure -> SecureReadResult.Denied
+        }
+    } catch (error: ShellTransportException) {
+        throw SecureStorageException(error.message.orEmpty())
+    }
+    // …
+}
+```
+
+- 오류 타입은 sealed다. 연관값이 없어도 wire는 `{"kind": …}` 객체다. 반환값이 없으면 `Unit.serializer()`를 쓴다.
+- 셸이 결과를 만들지 못했거나 결과를 읽을 수 없으면 `ShellTransportException`, 취소는 `CancellationException`이다. 취소한 호출의 늦은 응답은 버린다.
+- 스키마에 넣으려면 `WireSchema.build(features, shellCapabilities = listOf(storage))`. 규칙은 [ADR-0023](adr/ADR-0023-shell-calls-over-channel.md), carti-RIBs-Swift ADR-0043과 같다.

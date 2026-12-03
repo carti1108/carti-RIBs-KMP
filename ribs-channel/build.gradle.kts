@@ -76,11 +76,13 @@ kotlin {
         }
         commonMain.dependencies {
             api(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.coroutines.core)
         }
         commonTest {
             kotlin.srcDir(generateWireFixtures)
             dependencies {
                 implementation(kotlin("test"))
+                implementation(libs.kotlinx.coroutines.test)
             }
         }
     }

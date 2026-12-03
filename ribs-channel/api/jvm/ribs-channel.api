@@ -106,6 +106,45 @@ public final class com/carti/ribs/channel/ChannelScreen {
 	public final fun setActive (Z)V
 }
 
+public abstract interface class com/carti/ribs/channel/ShellCallResult {
+}
+
+public final class com/carti/ribs/channel/ShellCallResult$Failure : com/carti/ribs/channel/ShellCallResult {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Lcom/carti/ribs/channel/ShellCallResult$Failure;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ShellCallResult$Failure;Ljava/lang/Object;ILjava/lang/Object;)Lcom/carti/ribs/channel/ShellCallResult$Failure;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getError ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ShellCallResult$Success : com/carti/ribs/channel/ShellCallResult {
+	public fun <init> (Ljava/lang/Object;)V
+	public final fun component1 ()Ljava/lang/Object;
+	public final fun copy (Ljava/lang/Object;)Lcom/carti/ribs/channel/ShellCallResult$Success;
+	public static synthetic fun copy$default (Lcom/carti/ribs/channel/ShellCallResult$Success;Ljava/lang/Object;ILjava/lang/Object;)Lcom/carti/ribs/channel/ShellCallResult$Success;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/Object;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ShellCapability {
+	public fun <init> (Ljava/lang/String;Ljava/util/List;)V
+	public final fun getMethods ()Ljava/util/List;
+	public final fun getName ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/ShellMethod {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/KSerializer;Lkotlinx/serialization/KSerializer;)V
+	public final fun getArgs ()Lkotlinx/serialization/KSerializer;
+	public final fun getErrors ()Lkotlinx/serialization/KSerializer;
+	public final fun getName ()Ljava/lang/String;
+	public final fun getReturns ()Lkotlinx/serialization/KSerializer;
+}
+
 public abstract interface class com/carti/ribs/channel/ShellResult {
 }
 
@@ -142,6 +181,10 @@ public final class com/carti/ribs/channel/ShellResult$Transport : com/carti/ribs
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class com/carti/ribs/channel/ShellTransportException : java/lang/Exception {
+	public fun <init> (Ljava/lang/String;)V
+}
+
 public final class com/carti/ribs/channel/Wire {
 	public static final field INSTANCE Lcom/carti/ribs/channel/Wire;
 	public final fun decodeFromJsonElement (Lkotlinx/serialization/DeserializationStrategy;Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
@@ -161,6 +204,7 @@ public final class com/carti/ribs/channel/WireBytes : kotlinx/serialization/KSer
 
 public final class com/carti/ribs/channel/WireChannel {
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
+	public final fun call (Lcom/carti/ribs/channel/ShellCapability;Lcom/carti/ribs/channel/ShellMethod;Ljava/lang/Object;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun receive (Ljava/lang/String;)V
 	public final fun screen (Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Lkotlin/jvm/functions/Function1;)Lcom/carti/ribs/channel/ChannelScreen;
 }
@@ -214,7 +258,8 @@ public final synthetic class com/carti/ribs/channel/WireRawString$Impl : com/car
 public final class com/carti/ribs/channel/WireSchema {
 	public static final field INSTANCE Lcom/carti/ribs/channel/WireSchema;
 	public static final field VERSION I
-	public final fun build (Ljava/util/List;)Lkotlinx/serialization/json/JsonObject;
+	public final fun build (Ljava/util/List;Ljava/util/List;)Lkotlinx/serialization/json/JsonObject;
+	public static synthetic fun build$default (Lcom/carti/ribs/channel/WireSchema;Ljava/util/List;Ljava/util/List;ILjava/lang/Object;)Lkotlinx/serialization/json/JsonObject;
 }
 
 public final class com/carti/ribs/channel/WireSchema$Feature {

@@ -1,8 +1,15 @@
 package com.carti.ribs.channel
 
+import kotlinx.coroutines.CancellableContinuation
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.serialization.DeserializationStrategy
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.SerializationStrategy
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlin.coroutines.resume
 
 /**
  * 앱당 하나인 코어 쪽 채널(carti-RIBs-Swift ADR-0037·ADR-0041, `Sources/RIBsChannel`과 같은 동작).
@@ -21,7 +28,11 @@ import kotlinx.serialization.json.JsonElement
  *   `mount`·`unmount`는 바로 보낸다. 그 사이에 화면이 내려가면 그 `render`는 보내지 않는다. 처리 밖(코루틴 등)에서 부른 `render`는 바로 보낸다.
  * - 액션 처리가 예외로 끝나도 그때까지 모인 `render`는 보낸 뒤 예외를 다시 던진다. `render`는 상태 전체 스냅숏이라
  *   셸 화면이 코어가 마지막으로 그린 상태와 어긋나지 않게 한다.
- * - 셸 기능 요청(`request`/`response`)은 아직 다루지 않는다. 받은 `response`는 버린다(이슈 #27).
+ *
+ * 셸 기능 호출([call], ADR-0023):
+ * - 요청마다 새 id(`r1`, `r2`…)로 `request`를 보내고 같은 id의 `response`를 기다린다. 모르는 id와 두 번째 `response`는 버린다.
+ * - 호출한 코루틴이 취소되면 그 자리에서 끝나고 나중에 온 `response`는 버린다. 셸에 취소를 알리는 메시지는 없다.
+ * - 코어는 시간 제한을 두지 않는다. 기다릴 시간은 호출하는 쪽이 `withTimeout`으로 정한다(ADR-0017).
  *
  * 한 스레드(메인)에서만 쓴다(ADR-0005). 셸은 [receive]를 UI 스레드에서 부른다.
  */
@@ -33,6 +44,10 @@ public class WireChannel(private val send: (String) -> Unit) {
     private val mounted = mutableMapOf<String, Placement>()
     private var nextId = 1
     private var pendingRenders: LinkedHashMap<String, JsonElement>? = null
+
+    /** 응답을 기다리는 셸 기능 호출. 키는 요청 id다. */
+    private val pendingCalls = mutableMapOf<String, CancellableContinuation<ShellResult>>()
+    private var nextRequest = 1
 
     /**
      * 화면 하나를 만든다. 아직 `mount`를 보내지 않는다. 활성이 되고 배치되면 올라간다.
@@ -56,11 +71,56 @@ public class WireChannel(private val send: (String) -> Unit) {
      * @throws WireDecodingException 메시지나 액션 값이 wire 규칙에 맞지 않거나, 셸이 보낼 수 없는 `op`일 때.
      */
     public fun receive(message: String) {
-        when (val decoded = ChannelMessage.decode(message)) {
+        val decoded = try {
+            ChannelMessage.decode(message)
+        } catch (error: WireDecodingException) {
+            if (dropUnreadableResponse(message, error)) return
+            throw error
+        }
+        when (decoded) {
             is ChannelMessage.Action -> deliver(decoded)
-            is ChannelMessage.Response -> Unit
+            is ChannelMessage.Response -> pendingCalls.remove(decoded.requestId)?.resume(decoded.result)
             else -> throw WireDecodingException("$.op: shell cannot send ${decoded::class.simpleName}")
         }
+    }
+
+    /**
+     * 셸 기능 [method]를 부르고 셸의 `response`를 기다린다.
+     * 셸이 결과를 만들지 못했거나 그 결과를 읽을 수 없으면 [ShellTransportException]. 취소는 `CancellationException`이다.
+     */
+    public suspend fun <A, R, E> call(capability: ShellCapability, method: ShellMethod<A, R, E>, args: A): ShellCallResult<R, E> {
+        require(capability.methods.any { it === method }) { "method '${method.name}' is not a method of shell capability '${capability.name}'" }
+        val encodedArgs = Wire.encodeToJsonElement(method.args, args)
+        check(encodedArgs is JsonObject) { "arguments of '${method.name}' must encode to an object" }
+        val requestId = "r${nextRequest++}"
+        val result = suspendCancellableCoroutine { continuation ->
+            pendingCalls[requestId] = continuation
+            continuation.invokeOnCancellation { pendingCalls.remove(requestId) }
+            try {
+                emit(ChannelMessage.Request(requestId, capability.name, method.name, encodedArgs))
+            } catch (error: Throwable) {
+                pendingCalls.remove(requestId)
+                throw error
+            }
+        }
+        return when (result) {
+            is ShellResult.Success -> ShellCallResult.Success(readResult("value") { method.decodeValue(result.value) })
+            is ShellResult.Failure -> ShellCallResult.Failure(readResult("error") { Wire.decodeFromJsonElement(method.errors, result.error) })
+            is ShellResult.Transport -> throw ShellTransportException(result.message)
+        }
+    }
+
+    /** `result`를 읽을 수 없는 `response`(모르는 결과 `kind` 등)는 그 호출의 전송 오류로 끝내고 버린다. */
+    private fun dropUnreadableResponse(text: String, error: WireDecodingException): Boolean {
+        val json = try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        } ?: return false
+        if ((json["op"] as? JsonPrimitive)?.content != "response") return false
+        val requestId = (json["requestId"] as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return false
+        pendingCalls.remove(requestId)?.resume(ShellResult.Transport("unreadable response: ${error.message}"))
+        return true
     }
 
     internal fun isMounted(screenId: String): Boolean = screenId in mounted
@@ -123,6 +183,16 @@ public class WireChannel(private val send: (String) -> Unit) {
 
     private fun emit(message: ChannelMessage) = send(ChannelMessage.encode(message))
 }
+
+private inline fun <T> readResult(field: String, read: () -> T): T = try {
+    read()
+} catch (error: SerializationException) {
+    throw ShellTransportException("unreadable response $field: ${error.message}")
+}
+
+@Suppress("UNCHECKED_CAST")
+private fun <R> ShellMethod<*, R, *>.decodeValue(value: JsonElement): R =
+    if (returnsNothing) Unit as R else Wire.decodeFromJsonElement(returns, value)
 
 /** 화면이 놓인 자리. 부모가 없으면 맨 위 화면이다. */
 internal data class Placement(val parentId: String?, val slot: String?)
