@@ -33,11 +33,7 @@ dependencies {
 
     // 기기에서 Ktor 전송으로 쓰기 요청을 확인한다(KtorHttpTransportDeviceTest).
     androidTestImplementation(project(":samples:multi-feature:data:todo-data"))
-    androidTestImplementation(platform(libs.androidx.compose.bom))
-    androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.junit)
     androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.espresso)
     debugImplementation(libs.androidx.compose.ui.tooling)
-    debugImplementation(libs.androidx.compose.ui.test.manifest)
 }

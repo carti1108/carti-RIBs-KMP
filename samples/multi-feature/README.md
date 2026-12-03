@@ -37,7 +37,7 @@ ios/                  Tuist. Swift 피처 모듈 4개 + 앱 + LoginDemo
 ```bash
 ./gradlew :samples:multi-feature:app-root:allTests                     # 공유 흐름(JVM·JS 등)
 ./gradlew :samples:multi-feature:data:todo-data:allTests                # 데이터 계층. jsBrowserTest는 ChromeHeadless로 다른 출처 API(127.0.0.1:47821)에 요청
-./gradlew :samples:multi-feature:android-app:connectedDebugAndroidTest  # 에뮬레이터 필요
+./gradlew :samples:multi-feature:android-app:connectedDebugAndroidTest  # 기기 테스트(Keystore·Ktor). 에뮬레이터 필요, CI에서는 돌리지 않음
 
 cd samples/multi-feature/export/web-app/react
 npm install && npm run kotlin && npm test   # Windows에서는 npm run kotlin 대신 그 안의 gradlew 태스크를 직접 실행

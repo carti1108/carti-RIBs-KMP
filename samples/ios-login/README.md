@@ -6,7 +6,7 @@
 |---|---|
 | `samples/login-shared` | 샘플 RIB(Kotlin). 뷰 계약과 `LoginApp` 진입점. `ribs-core`를 export한 `LoginShared.xcframework`를 만든다 |
 | `swift/RIBsKMPSwiftUI` | Kotlin에 의존하지 않는 Swift 어댑터(`SwiftUIRenderable`, `RIBScreenSlot`, `RIBSlotView`) |
-| `samples/ios-login` | Tuist로 만드는 iOS 앱. 뷰 계약을 SwiftUI로 구현하고 XCUITest로 흐름을 검증한다 |
+| `samples/ios-login` | Tuist로 만드는 iOS 앱. 뷰 계약을 SwiftUI로 구현한다 |
 
 앱에는 Kotlin 프레임워크를 하나만 넣을 수 있습니다. 그래서 앱 전용 Kotlin 모듈이 `ribs-core`를 export하고, Swift 어댑터는 Kotlin 타입을 모르는 채로 다운캐스트로 연결합니다.
 
@@ -19,7 +19,7 @@ Mac에서만 가능합니다.
 cd samples/ios-login && tuist generate
 ```
 
-Xcode에서 `LoginSample` 스킴을 arm64 시뮬레이터로 실행하거나 테스트합니다. 로그인은 약 0.8초 지연되고, 이름을 `fail`로 넣으면 실패 흐름을 볼 수 있습니다. Swift 어댑터 테스트는 `cd swift/RIBsKMPSwiftUI && swift test`로 실행합니다.
+Xcode에서 `LoginSample` 스킴을 arm64 시뮬레이터로 실행합니다. 로그인은 약 0.8초 지연되고, 이름을 `fail`로 넣으면 실패 흐름을 볼 수 있습니다. Swift 어댑터 테스트는 `cd swift/RIBsKMPSwiftUI && swift test`로 실행합니다.
 
 `ribs-core`만 xcframework로 쓰려면 `./gradlew :ribs-core:assembleRIBsKMPXCFramework`를 실행합니다. `ribs-core/build/XCFrameworks/{debug,release}/RIBsKMP.xcframework`에 정적 프레임워크가 생기고, Swift에서 `import RIBsKMP`로 씁니다. Apple 타깃 테스트는 `./gradlew :ribs-core:iosSimulatorArm64Test :ribs-core:macosArm64Test`입니다.
 
