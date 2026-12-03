@@ -79,13 +79,14 @@ jobs:
       - name: Swift 어댑터 테스트
         working-directory: swift/RIBsKMPSwiftUI
         run: swift test
+      # Kotlin XCFramework에는 arm64 시뮬레이터 슬라이스만 있어 x86_64는 빌드하지 않는다.
       - name: ios-login 앱 빌드
         working-directory: samples/ios-login
         run: |
           tuist generate --no-open
-          xcodebuild build -workspace LoginSample.xcworkspace -scheme LoginSample -destination 'generic/platform=iOS Simulator'
+          xcodebuild build -workspace LoginSample.xcworkspace -scheme LoginSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
       - name: multi-feature 앱 빌드
         working-directory: samples/multi-feature/ios
         run: |
           tuist generate --no-open
-          xcodebuild build -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination 'generic/platform=iOS Simulator'
+          xcodebuild build -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
