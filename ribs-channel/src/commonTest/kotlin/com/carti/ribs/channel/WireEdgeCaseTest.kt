@@ -6,6 +6,7 @@ import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -79,6 +80,46 @@ class WireEdgeCaseTest {
         assertJsonValueEquals(Json.parseToJsonElement("""{"value":0.1}"""), Wire.encodeToJsonElement(FloatHolder.serializer(), holder))
     }
 
+    @Test
+    fun kindIsTypeNameWithLowercaseFirstLetter() {
+        val json = Wire.encodeToJsonElement(SampleViewAction.serializer(), SampleViewAction.LoadPage(Page(emptyList(), null)))
+
+        assertJsonValueEquals(Json.parseToJsonElement("""{"kind":"loadPage","value":{"items":[],"nextCursor":null}}"""), json)
+        assertEquals(SampleViewAction.Refresh, Wire.decodeFromString(SampleViewAction.serializer(), """{"kind":"refresh"}"""))
+    }
+
+    @Test
+    fun fullSerialNameIsNotAKind() {
+        assertFailsWith<WireDecodingException> {
+            Wire.decodeFromString(SampleViewAction.serializer(), """{"kind":"com.carti.ribs.channel.SampleViewAction.Refresh"}""")
+        }
+    }
+
+    @Test
+    fun twoCasesWithTheSameKindAreAContractViolation() {
+        assertFailsWith<IllegalArgumentException> { Wire.encodeToJsonElement(Clash.serializer(), Clash.Same) }
+    }
+
+    @Test
+    fun duplicateOrMixedEnumRawValuesAreAContractViolation() {
+        assertFailsWith<IllegalArgumentException> { Wire.encodeToJsonElement(DuplicateRaw.serializer(), DuplicateRaw.mail) }
+        assertFailsWith<IllegalArgumentException> { Wire.encodeToJsonElement(RawEqualsOtherName.serializer(), RawEqualsOtherName.mail) }
+        assertFailsWith<IllegalArgumentException> { Wire.encodeToJsonElement(PartialRawInt.serializer(), PartialRawInt.b) }
+        assertFailsWith<WireDecodingException> { Wire.decodeFromString(DuplicateRaw.serializer(), "\"email\"") }
+    }
+
+    @Test
+    fun emptyKindIsAContractViolation() {
+        assertFailsWith<IllegalArgumentException> { Wire.encodeToJsonElement(EmptyKind.serializer(), EmptyKind.Dotted) }
+    }
+
+    @Test
+    fun rawStringEnumUsesRawValueOnWire() {
+        assertEquals(JsonPrimitive("push_notification"), Wire.encodeToJsonElement(Channel.serializer(), Channel.push))
+        assertEquals(Channel.push, Wire.decodeFromString(Channel.serializer(), "\"push_notification\""))
+        assertFailsWith<WireDecodingException> { Wire.decodeFromString(Channel.serializer(), "\"push\"") }
+    }
+
     @Serializable
     private data class FloatHolder(val value: Float)
 
@@ -87,4 +128,45 @@ class WireEdgeCaseTest {
 
     @Serializable
     private data class DefaultHolder(val value: Int? = 5)
+}
+
+@Serializable
+private sealed interface Clash {
+    @Serializable
+    data object Same : Clash
+}
+
+private object ClashHolder {
+    @Serializable
+    data object Same : Clash
+}
+
+@Serializable
+private enum class DuplicateRaw {
+    @WireRawString("email")
+    email,
+
+    @WireRawString("email")
+    mail,
+}
+
+@Serializable
+private enum class RawEqualsOtherName {
+    @WireRawString("mail")
+    email,
+    mail,
+}
+
+@Serializable
+private enum class PartialRawInt {
+    @WireRawInt(1)
+    a,
+    b,
+}
+
+@Serializable
+private sealed interface EmptyKind {
+    @Serializable
+    @kotlinx.serialization.SerialName("dotted.")
+    data object Dotted : EmptyKind
 }

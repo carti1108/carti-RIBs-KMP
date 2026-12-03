@@ -1,12 +1,11 @@
 package com.carti.ribs.channel
 
-import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 // carti-RIBs-Swift Tests/BridgeGenFixtures/Sample/Interface/SampleInterface.swift(b2f2239)와 같은 계약.
-// Swift Int·Int32 → Int, Int8 → Byte, Int16 → Short, UInt8/16/32 → UByte/UShort/UInt, Int64/UInt64 → Long/ULong,
-// Date → @Serializable(with = WireEpochMillis::class) Long, Decimal → WireDecimal, URL·UUID·Data → String.
-// ADR-0040 항목(Page·Expr·Folder·셸 기능 결과)은 @SerialName 없이 하위 클래스 이름으로 kind를 정한다.
+// 타입 표는 ADR-0020: Swift Int·Int32 → Int, Int8 → Byte, Int16 → Short, UInt8/16/32 → UByte/UShort/UInt,
+// Int64/UInt64 → Long/ULong, Date → WireEpochMillis Long, Decimal → WireDecimal, URL·UUID·Data → WireUrl·WireUuid·WireBytes String.
+// sealed 하위 타입에는 @SerialName을 붙이지 않는다. kind는 타입 이름의 첫 글자를 소문자로 바꾼 값이다.
 
 @Serializable
 enum class Priority {
@@ -22,9 +21,10 @@ enum class Priority {
 
 @Serializable
 enum class Channel {
+    @WireRawString("email")
     email,
 
-    @SerialName("push_notification")
+    @WireRawString("push_notification")
     push,
 }
 
@@ -37,23 +37,18 @@ data class Tag(val name: String, val color: UByte)
 @Serializable
 sealed interface Badge {
     @Serializable
-    @SerialName("none")
     data object None : Badge
 
     @Serializable
-    @SerialName("count")
     data class Count(val value: Int) : Badge
 
     @Serializable
-    @SerialName("label")
     data class Label(val text: String, @Serializable(with = WireEpochMillis::class) val until: Long?) : Badge
 }
 
-/** Swift `Page<Item>`. 계약에서는 `Page<Tag>` 하나로만 쓴다(ADR-0040 결정 4). */
 @Serializable
 data class Page<Item>(val items: List<Item>, val nextCursor: String?)
 
-/** 재귀 enum(Swift `indirect enum Expr`). */
 @Serializable
 sealed interface Expr {
     @Serializable
@@ -66,11 +61,9 @@ sealed interface Expr {
     data class Negate(val value: Expr) : Expr
 }
 
-/** 재귀 struct. */
 @Serializable
 data class Folder(val name: String, val children: List<Folder>)
 
-/** 셸 기능의 오류 타입. 연관값이 없는 case도 `{"kind": …}` 객체다. */
 @Serializable
 sealed interface FetchError {
     @Serializable
@@ -80,7 +73,6 @@ sealed interface FetchError {
     data class NotFound(val path: String) : FetchError
 }
 
-/** 값을 돌려주는 셸 기능 결과. */
 @Serializable
 sealed interface FetchResult {
     @Serializable
@@ -93,7 +85,6 @@ sealed interface FetchResult {
     data class Transport(val message: String) : FetchResult
 }
 
-/** `Void`를 돌려주는 셸 기능 결과. */
 @Serializable
 sealed interface SaveResult {
     @Serializable
@@ -121,14 +112,14 @@ data class SampleViewState(
     val flag: Boolean,
     val title: String,
     @Serializable(with = WireEpochMillis::class) val createdAt: Long,
-    val link: String,
-    val id: String,
-    val blob: String,
+    @Serializable(with = WireUrl::class) val link: String,
+    @Serializable(with = WireUuid::class) val id: String,
+    @Serializable(with = WireBytes::class) val blob: String,
     val tags: List<Tag>,
     val labels: Set<String>,
     val counts: Map<String, Int>,
     val nested: Map<String, List<Tag?>>,
-    val optionalLink: String?,
+    @Serializable(with = WireUrl::class) val optionalLink: String?,
     val priority: Priority,
     val channel: Channel,
     val mood: Mood,
@@ -144,43 +135,36 @@ data class SampleViewState(
 @Serializable
 sealed interface SampleViewAction {
     @Serializable
-    @SerialName("refresh")
     data object Refresh : SampleViewAction
 
     @Serializable
-    @SerialName("pick")
-    data class Pick(val id: String, @Serializable(with = WireEpochMillis::class) val at: Long) : SampleViewAction
+    data class Pick(
+        @Serializable(with = WireUuid::class) val id: String,
+        @Serializable(with = WireEpochMillis::class) val at: Long,
+    ) : SampleViewAction
 
     @Serializable
-    @SerialName("setPriority")
     data class SetPriority(val value: Priority) : SampleViewAction
 
     @Serializable
-    @SerialName("setChannel")
     data class SetChannel(val value: Channel) : SampleViewAction
 
     @Serializable
-    @SerialName("update")
     data class Update(val tags: List<Tag>, val counts: Map<String, Int>?) : SampleViewAction
 
     @Serializable
-    @SerialName("upload")
-    data class Upload(val value: String) : SampleViewAction
+    data class Upload(@Serializable(with = WireBytes::class) val value: String) : SampleViewAction
 
     @Serializable
-    @SerialName("open")
-    data class Open(val value: String) : SampleViewAction
+    data class Open(@Serializable(with = WireUrl::class) val value: String) : SampleViewAction
 
     @Serializable
-    @SerialName("mark")
     data class Mark(val arg0: Badge, val labels: Set<String>) : SampleViewAction
 
     @Serializable
-    @SerialName("resize")
     data class Resize(val width: UShort, val height: Byte, val scale: Float) : SampleViewAction
 
     @Serializable
-    @SerialName("transfer")
     data class Transfer(val amount: WireDecimal, val to: Long) : SampleViewAction
 
     @Serializable

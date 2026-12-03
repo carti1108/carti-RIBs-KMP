@@ -1,5 +1,5 @@
 ### ADR-0019 wire v1 채널은 `ribs-channel` 모듈에 두고, 값 코덱은 SerialDescriptor를 읽는 전용 Encoder/Decoder로 만든다
-- 상태: 채택
+- 상태: 채택 (`kind` 이름·문자열 raw 값 enum·잠정 타입은 ADR-0020이 대체)
 - 날짜: 2026-12-02
 - 배경:
   - 이슈 #8·#9: Kotlin 코어가 carti-RIBs-Swift와 같은 wire v1(`docs/wire-format.md`, ADR-0037·0038, 커밋 `e36b1ee`)을 말해야 한다. 다른 언어 셸(채널)과는 JSON 메시지만 주고받는다. Android·웹 Kotlin 셸은 지금처럼 직접 호출한다.

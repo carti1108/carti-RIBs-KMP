@@ -55,7 +55,7 @@ internal class WireValueDecoder(
 
     override fun decodeEnum(enumDescriptor: SerialDescriptor): Int {
         val primitive = element as? JsonPrimitive ?: fail("expected enum value")
-        val index = (0 until enumDescriptor.elementsCount).firstOrNull { enumWireValue(enumDescriptor, it) == primitive }
+        val index = enumWireValues(enumDescriptor).indexOf(primitive).takeIf { it >= 0 }
         return index ?: fail("unknown ${enumDescriptor.serialName} value")
     }
 
