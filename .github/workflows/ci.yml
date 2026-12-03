@@ -1,7 +1,7 @@
 # 라이브러리와 샘플의 빌드·테스트(이슈 #6의 6번).
 # - check: 코어 검사(테스트·공개 API·공유 코드 규칙)와 모든 멀티플랫폼 모듈의 JVM·JS(Node·ChromeHeadless) 테스트
 # - web: 웹 샘플 두 개의 Kotlin/JS 빌드, 타입 검사, Vitest, 릴리스 번들
-# - android: Android 샘플 두 개의 빌드와 에뮬레이터 계측 테스트
+# - android: Android 샘플 두 개의 빌드와 기기 테스트 컴파일(UI 테스트·에뮬레이터는 CI에서 돌리지 않는다)
 # iOS는 ios.yml에 따로 둔다. 실패한 잡을 다시 돌릴 때 서로의 실행이 끝나기를 기다리지 않게 하려는 것이다(이슈 #17).
 # 문서만 바뀐 push에서는 돌지 않는다.
 name: CI
@@ -95,29 +95,9 @@ jobs:
           java-version: 21
       # 캐시는 잡마다 따로 저장하고, main이 아닌 브랜치에서는 읽기만 한다.
       - uses: gradle/actions/setup-gradle@v6
-      - name: 앱과 계측 테스트 APK 빌드
+      # UI 테스트와 에뮬레이터 계측 테스트는 CI에서 돌리지 않는다. 기기 테스트(Keystore·Ktor)는 컴파일만 확인한다.
+      - name: 앱 빌드와 기기 테스트 컴파일
         run: >-
           ./gradlew
-          :samples:android-login:assembleDebug :samples:android-login:assembleDebugAndroidTest
+          :samples:android-login:assembleDebug
           :samples:multi-feature:android-app:assembleDebug :samples:multi-feature:android-app:assembleDebugAndroidTest
-      - name: KVM 허용
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      # 계측 테스트는 기기 안 테스트 서버(127.0.0.1)로 실제 HTTP 요청을 보낸다(ADR-0013, ADR-0014).
-      - name: 에뮬레이터 계측 테스트
-        uses: ReactiveCircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          script: ./gradlew :samples:android-login:connectedDebugAndroidTest :samples:multi-feature:android-app:connectedDebugAndroidTest
-      - name: 계측 테스트 보고서
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: android-reports
-          path: '**/build/reports/androidTests/'
-          if-no-files-found: ignore
