@@ -47,5 +47,6 @@
 | [ADR-0019](ADR-0019-ribs-channel-wire-codec.md) | wire v1 채널은 `ribs-channel` 모듈에 두고, 값 코덱은 SerialDescriptor를 읽는 전용 Encoder/Decoder로 만든다 | 채택(일부 ADR-0020이 대체) | 2026-12-02 |
 | [ADR-0020](ADR-0020-kotlin-wire-type-table.md) | Kotlin 계약 타입은 중립 이름 표를 따르고, `kind`는 타입 이름에서 만들며, 스키마는 `WireSchema`가 쓴다 | 채택 | 2026-12-03 |
 | [ADR-0021](ADR-0021-ios-boundary-via-channel.md) | iOS·macOS 경계를 wire 채널과 스키마에서 생성한 Swift 타입으로 바꾼다 (실측 전 제안) | 제안 | 2026-12-03 |
-| [ADR-0022](ADR-0022-schema-version-3-and-per-repo-spec.md) | 스키마 JSON은 version 3(`slots`)을 내고, carti-RIBs-Swift와는 번호가 같을 때만 호환을 약속한다 | 채택 | 2026-12-03 |
+| [ADR-0022](ADR-0022-schema-version-3-and-per-repo-spec.md) | 스키마 JSON은 version 3(`slots`)을 내고, carti-RIBs-Swift와는 번호가 같을 때만 호환을 약속한다 | 채택(결정 3은 ADR-0024가 대체) | 2026-12-03 |
 | [ADR-0023](ADR-0023-shell-calls-over-channel.md) | 채널로 부르는 셸 기능은 wire 성공·오류 타입을 따로 선언하고, 기능마다 어댑터가 ADR-0017 결과로 바꾼다 | 채택 | 2026-12-03 |
+| [ADR-0024](ADR-0024-own-wire-spec-and-fixtures.md) | wire 명세와 픽스처는 이 레포가 가지고, carti-RIBs-Swift 파일은 기준으로 삼지 않는다 | 채택 | 2026-12-03 |

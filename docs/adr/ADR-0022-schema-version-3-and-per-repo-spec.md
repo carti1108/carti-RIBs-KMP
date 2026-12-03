@@ -1,5 +1,5 @@
 ### ADR-0022 스키마 JSON은 version 3(`slots`)을 내고, carti-RIBs-Swift와는 번호가 같을 때만 호환을 약속한다
-- 상태: 채택
+- 상태: 채택 (결정 3의 픽스처 복사본 규칙은 ADR-0024가 대체)
 - 날짜: 2026-12-03
 - 배경:
   - `WireSchema`는 carti-RIBs-Swift `--schema-out`과 같은 형식으로 `version: 2`, `features[].hasChildSlots`(bool)를 냈다(ADR-0020).
