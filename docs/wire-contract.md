@@ -68,3 +68,22 @@ Swift `bridge-gen --schema-out`과 같은 형식이고 `version`은 3이다. Swi
 
 - 메시지 envelope는 `v`(지금 1, `ChannelMessage.VERSION`), 스키마 JSON은 `version`(지금 3, `WireSchema.VERSION`)이다.
 - carti-RIBs-Swift와는 번호가 같을 때만 서로 읽는다. 같은 번호 안에서는 선택 필드만 더한다. 필드를 지우거나 뜻을 바꾸면 번호를 올리고 상대 레포에 이슈를 연다([ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)).
+
+## 채널 화면 (`WireChannel`)
+
+```kotlin
+val channel = WireChannel(send = shell::send)
+val root = channel.screen("LoggedIn", LoggedInState.serializer(), LoggedInAction.serializer()) { interactor.handle(it) }
+root.placeAtRoot()
+root.setActive(true)              // 활성이고 배치됐으니 mount
+
+val list = channel.screen("TodoList", TodoListState.serializer(), TodoListAction.serializer()) { /* … */ }
+list.placeIn(root.screenId, "list") // 부모가 올라가 있으면 바로, 아니면 부모가 올라간 뒤 mount
+list.setActive(true)
+list.render(state)                // 올라가 있지 않으면 기억했다가 mount 바로 뒤에 보낸다
+```
+
+- 화면은 활성(`setActive`)이고 배치됐을(`placeAtRoot`, `placeIn`) 때만 `mount`한다. 자식은 언제나 부모 뒤에 올라간다.
+- 화면이 내려가면(비활성, `removeFromParent`, `close`) 자식부터 깊은 순서로 `unmount`한다. 다시 올라가면 같은 id로 `mount`하고 마지막 상태를 다시 보낸다.
+- 슬롯 이름은 부모 계약의 `slots`에 있는 이름을 쓴다. 코어는 검사하지 않고, 셸의 생성 스토어가 검사한다.
+- 규칙은 carti-RIBs-Swift `docs/wire-format.md` "화면 수명"·"화면 트리"(ADR-0041)와 같다.

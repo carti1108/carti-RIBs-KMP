@@ -95,9 +95,15 @@ public final class com/carti/ribs/channel/ChannelMessage$Unmount : com/carti/rib
 }
 
 public final class com/carti/ribs/channel/ChannelScreen {
+	public final fun close ()V
 	public final fun getScreenId ()Ljava/lang/String;
+	public final fun isActive ()Z
+	public final fun isMounted ()Z
+	public final fun placeAtRoot ()V
+	public final fun placeIn (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun removeFromParent ()V
 	public final fun render (Ljava/lang/Object;)V
-	public final fun unmount ()V
+	public final fun setActive (Z)V
 }
 
 public abstract interface class com/carti/ribs/channel/ShellResult {
@@ -155,9 +161,8 @@ public final class com/carti/ribs/channel/WireBytes : kotlinx/serialization/KSer
 
 public final class com/carti/ribs/channel/WireChannel {
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
-	public final fun mount (Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/carti/ribs/channel/ChannelScreen;
-	public static synthetic fun mount$default (Lcom/carti/ribs/channel/WireChannel;Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Lcom/carti/ribs/channel/ChannelScreen;
 	public final fun receive (Ljava/lang/String;)V
+	public final fun screen (Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Lkotlin/jvm/functions/Function1;)Lcom/carti/ribs/channel/ChannelScreen;
 }
 
 public final class com/carti/ribs/channel/WireDecimal {
