@@ -1,12 +1,12 @@
 {
-  "version": 2,
+  "version": 3,
   "features": [
     {
       "name": "Sample",
       "interfaceModule": "BridgeGenSampleInterface",
       "stateType": "SampleViewState",
       "actionType": "SampleViewAction",
-      "hasChildSlots": false,
+      "slots": ["main", "aside"],
       "stateFields": [
         { "name": "tiny", "type": { "primitive": "int8" } },
         { "name": "small", "type": { "primitive": "int16" } },

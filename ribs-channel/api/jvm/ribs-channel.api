@@ -213,11 +213,11 @@ public final class com/carti/ribs/channel/WireSchema {
 }
 
 public final class com/carti/ribs/channel/WireSchema$Feature {
-	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;Z)V
-	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;Ljava/util/List;)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun getAction ()Lkotlinx/serialization/descriptors/SerialDescriptor;
-	public final fun getHasChildSlots ()Z
 	public final fun getName ()Ljava/lang/String;
+	public final fun getSlots ()Ljava/util/List;
 	public final fun getState ()Lkotlinx/serialization/descriptors/SerialDescriptor;
 }
 
