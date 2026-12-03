@@ -79,9 +79,9 @@ node -e "const fs=require('fs'),z=require('zlib');for(const f of fs.readdirSync(
 | 코어 검사(테스트·공개 API·공유 코드 규칙) | 됨 | `./gradlew :ribs-core:check` |
 | 모든 멀티플랫폼 모듈 테스트(JVM, JS Node, JS ChromeHeadless) | 됨 | `./gradlew allTests` (86초, 캐시 일부) |
 | 웹 샘플 빌드·Vitest·릴리스 번들 | 됨 | Gradle 태스크 + `npm test`, `npm run build` |
-| Android 샘플 빌드·에뮬레이터 계측 테스트 | 됨 | `connectedDebugAndroidTest` (API 37 에뮬레이터) |
+| Android 샘플 빌드·기기 테스트(Keystore·Ktor) | 됨 | `assembleDebug`, `connectedDebugAndroidTest` (API 37 에뮬레이터). UI 테스트는 두지 않는다 |
 | 웹 샘플을 Tauri(WebView2)로 | 됨 | 아래 "Tauri" |
-| iOS 프레임워크(`AppShared.xcframework`)·Swift 앱·XCUITest | 안 됨 | Mac 필요. Apple 타깃은 선언만 되어 있고 Windows에서는 건너뛴다(`kotlin.native.ignoreDisabledTargets=true`) |
+| iOS 프레임워크(`AppShared.xcframework`)·Swift 앱 빌드 | 안 됨 | Mac 필요. Apple 타깃은 선언만 되어 있고 Windows에서는 건너뛴다(`kotlin.native.ignoreDisabledTargets=true`) |
 
 Windows에서 걸리는 점:
 
