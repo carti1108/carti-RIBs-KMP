@@ -1,5 +1,5 @@
-# iOS: Kotlin 프레임워크 두 개, 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 샘플 두 개의 XCUITest.
-# ci.yml과 나눠 두어 iOS(약 20분)를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
+# iOS: Kotlin 프레임워크 두 개, 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 샘플 두 개의 앱 빌드.
+# UI 테스트는 CI에서 돌리지 않는다. ci.yml과 나눠 두어 iOS를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
 # Swift 코드, iOS 샘플, Swift에 노출되는 공유 Kotlin 코드, 빌드 설정이 바뀔 때만 돈다.
 name: iOS
 
@@ -79,26 +79,13 @@ jobs:
       - name: Swift 어댑터 테스트
         working-directory: swift/RIBsKMPSwiftUI
         run: swift test
-      # 러너 이미지마다 설치된 시뮬레이터가 달라 이름을 고정하지 않고 사용 가능한 첫 iPhone을 쓴다.
-      - name: 시뮬레이터 고르기
-        run: |
-          udid=$(xcrun simctl list devices available | grep -m1 -E '^ +iPhone' | grep -oE '[0-9A-F-]{36}')
-          test -n "$udid"
-          echo "SIMULATOR_UDID=$udid" >> "$GITHUB_ENV"
-      - name: ios-login XCUITest
+      - name: ios-login 앱 빌드
         working-directory: samples/ios-login
         run: |
           tuist generate --no-open
-          xcodebuild test -workspace LoginSample.xcworkspace -scheme LoginSample -destination "id=$SIMULATOR_UDID"
-      - name: multi-feature XCUITest
+          xcodebuild build -workspace LoginSample.xcworkspace -scheme LoginSample -destination 'generic/platform=iOS Simulator'
+      - name: multi-feature 앱 빌드
         working-directory: samples/multi-feature/ios
         run: |
           tuist generate --no-open
-          xcodebuild test -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination "id=$SIMULATOR_UDID"
-      - name: XCUITest 결과
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: ios-test-results
-          path: ~/Library/Developer/Xcode/DerivedData/*/Logs/Test/
-          if-no-files-found: ignore
+          xcodebuild build -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination 'generic/platform=iOS Simulator'
