@@ -20,6 +20,34 @@ open annotation class com.carti.ribs.channel/WireRawString : kotlin/Annotation {
         final fun <get-value>(): kotlin/String // com.carti.ribs.channel/WireRawString.value.<get-value>|<get-value>(){}[0]
 }
 
+sealed interface <#A: out kotlin/Any?, #B: out kotlin/Any?> com.carti.ribs.channel/ShellCallResult { // com.carti.ribs.channel/ShellCallResult|null[0]
+    final class <#A1: out kotlin/Any?> Failure : com.carti.ribs.channel/ShellCallResult<kotlin/Nothing, #A1> { // com.carti.ribs.channel/ShellCallResult.Failure|null[0]
+        constructor <init>(#A1) // com.carti.ribs.channel/ShellCallResult.Failure.<init>|<init>(1:0){}[0]
+
+        final val error // com.carti.ribs.channel/ShellCallResult.Failure.error|{}error[0]
+            final fun <get-error>(): #A1 // com.carti.ribs.channel/ShellCallResult.Failure.error.<get-error>|<get-error>(){}[0]
+
+        final fun component1(): #A1 // com.carti.ribs.channel/ShellCallResult.Failure.component1|component1(){}[0]
+        final fun copy(#A1 = ...): com.carti.ribs.channel/ShellCallResult.Failure<#A1> // com.carti.ribs.channel/ShellCallResult.Failure.copy|copy(1:0){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ShellCallResult.Failure.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ShellCallResult.Failure.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ShellCallResult.Failure.toString|toString(){}[0]
+    }
+
+    final class <#A1: out kotlin/Any?> Success : com.carti.ribs.channel/ShellCallResult<#A1, kotlin/Nothing> { // com.carti.ribs.channel/ShellCallResult.Success|null[0]
+        constructor <init>(#A1) // com.carti.ribs.channel/ShellCallResult.Success.<init>|<init>(1:0){}[0]
+
+        final val value // com.carti.ribs.channel/ShellCallResult.Success.value|{}value[0]
+            final fun <get-value>(): #A1 // com.carti.ribs.channel/ShellCallResult.Success.value.<get-value>|<get-value>(){}[0]
+
+        final fun component1(): #A1 // com.carti.ribs.channel/ShellCallResult.Success.component1|component1(){}[0]
+        final fun copy(#A1 = ...): com.carti.ribs.channel/ShellCallResult.Success<#A1> // com.carti.ribs.channel/ShellCallResult.Success.copy|copy(1:0){}[0]
+        final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/ShellCallResult.Success.equals|equals(kotlin.Any?){}[0]
+        final fun hashCode(): kotlin/Int // com.carti.ribs.channel/ShellCallResult.Success.hashCode|hashCode(){}[0]
+        final fun toString(): kotlin/String // com.carti.ribs.channel/ShellCallResult.Success.toString|toString(){}[0]
+    }
+}
+
 sealed interface com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage|null[0]
     final class Action : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Action|null[0]
         constructor <init>(kotlin/String, kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ChannelMessage.Action.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
@@ -176,6 +204,19 @@ sealed interface com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/
     }
 }
 
+final class <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?> com.carti.ribs.channel/ShellMethod { // com.carti.ribs.channel/ShellMethod|null[0]
+    constructor <init>(kotlin/String, kotlinx.serialization/KSerializer<#A>, kotlinx.serialization/KSerializer<#B>, kotlinx.serialization/KSerializer<#C>) // com.carti.ribs.channel/ShellMethod.<init>|<init>(kotlin.String;kotlinx.serialization.KSerializer<1:0>;kotlinx.serialization.KSerializer<1:1>;kotlinx.serialization.KSerializer<1:2>){}[0]
+
+    final val args // com.carti.ribs.channel/ShellMethod.args|{}args[0]
+        final fun <get-args>(): kotlinx.serialization/KSerializer<#A> // com.carti.ribs.channel/ShellMethod.args.<get-args>|<get-args>(){}[0]
+    final val errors // com.carti.ribs.channel/ShellMethod.errors|{}errors[0]
+        final fun <get-errors>(): kotlinx.serialization/KSerializer<#C> // com.carti.ribs.channel/ShellMethod.errors.<get-errors>|<get-errors>(){}[0]
+    final val name // com.carti.ribs.channel/ShellMethod.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.carti.ribs.channel/ShellMethod.name.<get-name>|<get-name>(){}[0]
+    final val returns // com.carti.ribs.channel/ShellMethod.returns|{}returns[0]
+        final fun <get-returns>(): kotlinx.serialization/KSerializer<#B> // com.carti.ribs.channel/ShellMethod.returns.<get-returns>|<get-returns>(){}[0]
+}
+
 final class <#A: kotlin/Any?> com.carti.ribs.channel/ChannelScreen { // com.carti.ribs.channel/ChannelScreen|null[0]
     final val isMounted // com.carti.ribs.channel/ChannelScreen.isMounted|{}isMounted[0]
         final fun <get-isMounted>(): kotlin/Boolean // com.carti.ribs.channel/ChannelScreen.isMounted.<get-isMounted>|<get-isMounted>(){}[0]
@@ -193,11 +234,25 @@ final class <#A: kotlin/Any?> com.carti.ribs.channel/ChannelScreen { // com.cart
     final fun setActive(kotlin/Boolean) // com.carti.ribs.channel/ChannelScreen.setActive|setActive(kotlin.Boolean){}[0]
 }
 
+final class com.carti.ribs.channel/ShellCapability { // com.carti.ribs.channel/ShellCapability|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/List<com.carti.ribs.channel/ShellMethod<*, *, *>>) // com.carti.ribs.channel/ShellCapability.<init>|<init>(kotlin.String;kotlin.collections.List<com.carti.ribs.channel.ShellMethod<*,*,*>>){}[0]
+
+    final val methods // com.carti.ribs.channel/ShellCapability.methods|{}methods[0]
+        final fun <get-methods>(): kotlin.collections/List<com.carti.ribs.channel/ShellMethod<*, *, *>> // com.carti.ribs.channel/ShellCapability.methods.<get-methods>|<get-methods>(){}[0]
+    final val name // com.carti.ribs.channel/ShellCapability.name|{}name[0]
+        final fun <get-name>(): kotlin/String // com.carti.ribs.channel/ShellCapability.name.<get-name>|<get-name>(){}[0]
+}
+
+final class com.carti.ribs.channel/ShellTransportException : kotlin/Exception { // com.carti.ribs.channel/ShellTransportException|null[0]
+    constructor <init>(kotlin/String) // com.carti.ribs.channel/ShellTransportException.<init>|<init>(kotlin.String){}[0]
+}
+
 final class com.carti.ribs.channel/WireChannel { // com.carti.ribs.channel/WireChannel|null[0]
     constructor <init>(kotlin/Function1<kotlin/String, kotlin/Unit>) // com.carti.ribs.channel/WireChannel.<init>|<init>(kotlin.Function1<kotlin.String,kotlin.Unit>){}[0]
 
     final fun <#A1: kotlin/Any?, #B1: kotlin/Any?> screen(kotlin/String, kotlinx.serialization/SerializationStrategy<#A1>, kotlinx.serialization/DeserializationStrategy<#B1>, kotlin/Function1<#B1, kotlin/Unit>): com.carti.ribs.channel/ChannelScreen<#A1> // com.carti.ribs.channel/WireChannel.screen|screen(kotlin.String;kotlinx.serialization.SerializationStrategy<0:0>;kotlinx.serialization.DeserializationStrategy<0:1>;kotlin.Function1<0:1,kotlin.Unit>){0§<kotlin.Any?>;1§<kotlin.Any?>}[0]
     final fun receive(kotlin/String) // com.carti.ribs.channel/WireChannel.receive|receive(kotlin.String){}[0]
+    final suspend fun <#A1: kotlin/Any?, #B1: kotlin/Any?, #C1: kotlin/Any?> call(com.carti.ribs.channel/ShellCapability, com.carti.ribs.channel/ShellMethod<#A1, #B1, #C1>, #A1): com.carti.ribs.channel/ShellCallResult<#B1, #C1> // com.carti.ribs.channel/WireChannel.call|call(com.carti.ribs.channel.ShellCapability;com.carti.ribs.channel.ShellMethod<0:0,0:1,0:2>;0:0){0§<kotlin.Any?>;1§<kotlin.Any?>;2§<kotlin.Any?>}[0]
 }
 
 final class com.carti.ribs.channel/WireDecodingException : kotlinx.serialization/SerializationException { // com.carti.ribs.channel/WireDecodingException|null[0]
@@ -242,7 +297,7 @@ final object com.carti.ribs.channel/WireSchema { // com.carti.ribs.channel/WireS
     final const val VERSION // com.carti.ribs.channel/WireSchema.VERSION|{}VERSION[0]
         final fun <get-VERSION>(): kotlin/Int // com.carti.ribs.channel/WireSchema.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
 
-    final fun build(kotlin.collections/List<com.carti.ribs.channel/WireSchema.Feature>): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/WireSchema.build|build(kotlin.collections.List<com.carti.ribs.channel.WireSchema.Feature>){}[0]
+    final fun build(kotlin.collections/List<com.carti.ribs.channel/WireSchema.Feature>, kotlin.collections/List<com.carti.ribs.channel/ShellCapability> = ...): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/WireSchema.build|build(kotlin.collections.List<com.carti.ribs.channel.WireSchema.Feature>;kotlin.collections.List<com.carti.ribs.channel.ShellCapability>){}[0]
 
     final class Feature { // com.carti.ribs.channel/WireSchema.Feature|null[0]
         constructor <init>(kotlin/String, kotlinx.serialization.descriptors/SerialDescriptor, kotlinx.serialization.descriptors/SerialDescriptor, kotlin.collections/List<kotlin/String> = ...) // com.carti.ribs.channel/WireSchema.Feature.<init>|<init>(kotlin.String;kotlinx.serialization.descriptors.SerialDescriptor;kotlinx.serialization.descriptors.SerialDescriptor;kotlin.collections.List<kotlin.String>){}[0]

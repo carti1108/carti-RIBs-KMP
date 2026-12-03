@@ -2,6 +2,7 @@ package com.carti.ribs.channel
 
 import kotlinx.serialization.KSerializer
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.PrimitiveSerialDescriptor
 import kotlinx.serialization.descriptors.SerialDescriptor
@@ -34,6 +35,7 @@ class WireSchemaTest {
                     slots = listOf("main", "aside"),
                 ),
             ),
+            shellCapabilities = listOf(SampleStorage),
         )
 
         assertJsonValueEquals(comparable(swift), comparable(kotlin))
@@ -47,6 +49,21 @@ class WireSchemaTest {
         assertEquals(3, schema.getValue("version").jsonPrimitive.content.toInt())
         assertEquals(JsonArray(emptyList()), feature.getValue("slots"))
         assertEquals(null, feature["hasChildSlots"])
+        assertEquals(null, schema["shellCapabilities"], "no shell capabilities means no field")
+    }
+
+    @Test
+    fun shellMethodErrorTypeMustBeSealed() {
+        assertFailsWith<IllegalArgumentException> {
+            ShellMethod("load", LoadArgs.serializer(), Tag.serializer(), Mood.serializer())
+        }
+    }
+
+    @Test
+    fun shellMethodArgumentsMustBeAClassOrObject() {
+        assertFailsWith<IllegalArgumentException> {
+            ShellMethod("load", String.serializer(), Tag.serializer(), SampleShellError.serializer())
+        }
     }
 
     @Test

@@ -48,14 +48,21 @@ public object WireSchema {
         }
     }
 
-    /** 계약이 wire 규칙으로 나타낼 수 없으면(지원하지 않는 타입, 이름 충돌, `kind` 필드) [IllegalArgumentException]. */
-    public fun build(features: List<Feature>): JsonObject {
+    /**
+     * [shellCapabilities]는 코어가 채널로 부르는 셸 기능이다(ADR-0023). 없으면 `shellCapabilities` 필드를 뺀다.
+     * 계약이 wire 규칙으로 나타낼 수 없으면(지원하지 않는 타입, 이름 충돌, `kind` 필드) [IllegalArgumentException].
+     */
+    public fun build(features: List<Feature>, shellCapabilities: List<ShellCapability> = emptyList()): JsonObject {
+        val duplicates = shellCapabilities.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
+        require(duplicates.isEmpty()) { "duplicate shell capabilities: $duplicates" }
         val types = SchemaTypes()
-        val built = features.map(types::feature)
+        val builtFeatures = features.map(types::feature)
+        val builtCapabilities = shellCapabilities.map(types::shellCapability)
         return buildJsonObject {
             put("version", VERSION)
-            put("features", JsonArray(built))
+            put("features", JsonArray(builtFeatures))
             put("types", JsonArray(types.definitions()))
+            if (builtCapabilities.isNotEmpty()) put("shellCapabilities", JsonArray(builtCapabilities))
         }
     }
 }
@@ -80,6 +87,23 @@ private class SchemaTypes {
             put("stateFields", fields(feature.state))
             put("actions", cases(feature.action))
         }
+    }
+
+    fun shellCapability(capability: ShellCapability): JsonObject = buildJsonObject {
+        put("name", capability.name)
+        put(
+            "methods",
+            JsonArray(
+                capability.methods.map { method ->
+                    buildJsonObject {
+                        put("name", method.name)
+                        put("params", fields(method.args.descriptor))
+                        put("returnType", if (method.returnsNothing) JsonNull else type(method.returns.descriptor))
+                        put("errorType", named(method.errors.descriptor))
+                    }
+                },
+            ),
+        )
     }
 
     private fun type(descriptor: SerialDescriptor): JsonObject {

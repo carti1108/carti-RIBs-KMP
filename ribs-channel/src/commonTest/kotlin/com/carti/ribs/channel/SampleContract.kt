@@ -1,6 +1,8 @@
 package com.carti.ribs.channel
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.builtins.nullable
+import kotlinx.serialization.builtins.serializer
 
 // carti-RIBs-Swift Tests/BridgeGenFixtures/Sample/Interface/SampleInterface.swift(b2f2239)와 같은 계약.
 // 타입 표는 ADR-0020: Swift Int·Int32 → Int, Int8 → Byte, Int16 → Short, UInt8/16/32 → UByte/UShort/UInt,
@@ -96,6 +98,35 @@ sealed interface SaveResult {
     @Serializable
     data class Transport(val message: String) : SaveResult
 }
+
+/** 셸 기능 오류. 셸이 보내면 연관값이 없어도 `{"kind": …}` 객체다(ADR-0023). */
+@Serializable
+sealed interface SampleShellError {
+    @Serializable
+    data object Denied : SampleShellError
+
+    @Serializable
+    data class Offline(val reason: String) : SampleShellError
+
+    @Serializable
+    data object Cancelled : SampleShellError
+}
+
+@Serializable
+data class LoadArgs(val key: String)
+
+@Serializable
+data class SaveArgs(val tag: Tag, val key: String)
+
+@Serializable
+data object CountArgs
+
+val SampleLoad = ShellMethod("load", LoadArgs.serializer(), Tag.serializer().nullable, SampleShellError.serializer())
+val SampleSave = ShellMethod("save", SaveArgs.serializer(), Unit.serializer(), SampleShellError.serializer())
+val SampleCount = ShellMethod("count", CountArgs.serializer(), Long.serializer(), SampleShellError.serializer())
+
+/** Swift `SampleStorage: ShellProvided`(load·save·count)와 같은 셸 기능의 wire 모양. */
+val SampleStorage = ShellCapability("SampleStorage", listOf(SampleLoad, SampleSave, SampleCount))
 
 @Serializable
 data class SampleViewState(
