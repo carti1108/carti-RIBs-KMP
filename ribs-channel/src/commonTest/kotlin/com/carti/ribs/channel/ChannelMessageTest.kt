@@ -1,6 +1,7 @@
 package com.carti.ribs.channel
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -47,6 +48,14 @@ class ChannelMessageTest {
             val message = ChannelMessage.Response("r9", result)
             assertEquals(message, ChannelMessage.decode(ChannelMessage.encode(message)))
         }
+    }
+
+    @Test
+    fun voidSuccessOmitsValue() {
+        val message = ChannelMessage.Response("r2", ShellResult.Success(JsonNull))
+
+        assertEquals("""{"v":1,"op":"response","requestId":"r2","result":{"kind":"success"}}""", ChannelMessage.encode(message))
+        assertEquals(message, ChannelMessage.decode(ChannelMessage.encode(message)))
     }
 
     @Test

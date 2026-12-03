@@ -26,7 +26,7 @@ class WireInvalidFixtureTest {
             }
         }
 
-        assertTrue(items.size == 11, "fixture size changed: ${items.size}")
+        assertTrue(items.size == 16, "fixture size changed: ${items.size}")
         if (accepted.isNotEmpty()) fail("decoded although invalid: $accepted")
     }
 

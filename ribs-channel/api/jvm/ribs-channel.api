@@ -144,6 +144,15 @@ public final class com/carti/ribs/channel/Wire {
 	public final fun encodeToString (Lkotlinx/serialization/SerializationStrategy;Ljava/lang/Object;)Ljava/lang/String;
 }
 
+public final class com/carti/ribs/channel/WireBytes : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireBytes;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+}
+
 public final class com/carti/ribs/channel/WireChannel {
 	public fun <init> (Lkotlin/jvm/functions/Function1;)V
 	public final fun mount (Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/carti/ribs/channel/ChannelScreen;
@@ -152,6 +161,7 @@ public final class com/carti/ribs/channel/WireChannel {
 }
 
 public final class com/carti/ribs/channel/WireDecimal {
+	public static final field SERIAL_NAME Ljava/lang/String;
 	public static final synthetic fun box-impl (Ljava/lang/String;)Lcom/carti/ribs/channel/WireDecimal;
 	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
 	public fun equals (Ljava/lang/Object;)Z
@@ -185,5 +195,47 @@ public abstract interface annotation class com/carti/ribs/channel/WireRawInt : j
 public final synthetic class com/carti/ribs/channel/WireRawInt$Impl : com/carti/ribs/channel/WireRawInt {
 	public fun <init> (I)V
 	public final synthetic fun value ()I
+}
+
+public abstract interface annotation class com/carti/ribs/channel/WireRawString : java/lang/annotation/Annotation {
+	public abstract fun value ()Ljava/lang/String;
+}
+
+public final synthetic class com/carti/ribs/channel/WireRawString$Impl : com/carti/ribs/channel/WireRawString {
+	public fun <init> (Ljava/lang/String;)V
+	public final synthetic fun value ()Ljava/lang/String;
+}
+
+public final class com/carti/ribs/channel/WireSchema {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireSchema;
+	public static final field VERSION I
+	public final fun build (Ljava/util/List;)Lkotlinx/serialization/json/JsonObject;
+}
+
+public final class com/carti/ribs/channel/WireSchema$Feature {
+	public fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Lkotlinx/serialization/descriptors/SerialDescriptor;Lkotlinx/serialization/descriptors/SerialDescriptor;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getAction ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public final fun getHasChildSlots ()Z
+	public final fun getName ()Ljava/lang/String;
+	public final fun getState ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+}
+
+public final class com/carti/ribs/channel/WireUrl : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireUrl;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
+}
+
+public final class com/carti/ribs/channel/WireUuid : kotlinx/serialization/KSerializer {
+	public static final field INSTANCE Lcom/carti/ribs/channel/WireUuid;
+	public synthetic fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/Object;
+	public fun deserialize (Lkotlinx/serialization/encoding/Decoder;)Ljava/lang/String;
+	public fun getDescriptor ()Lkotlinx/serialization/descriptors/SerialDescriptor;
+	public synthetic fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/Object;)V
+	public fun serialize (Lkotlinx/serialization/encoding/Encoder;Ljava/lang/String;)V
 }
 

@@ -69,6 +69,7 @@ public sealed interface ChannelMessage {
  * 셸 기능 결과. 선언한 오류는 [Failure], 셸이 결과를 만들지 못한 경우(연결 실패, 셸 예외)는 [Transport]다(ADR-0017).
  */
 public sealed interface ShellResult {
+    /** [value]는 반환 타입의 wire다. `Void` 반환이면 [JsonNull]이고 wire에서 `value`가 빠진다. */
     public data class Success(val value: JsonElement) : ShellResult
 
     public data class Failure(val error: JsonElement) : ShellResult
@@ -119,7 +120,8 @@ private fun resultToJson(result: ShellResult): JsonObject = buildJsonObject {
     when (result) {
         is ShellResult.Success -> {
             put("kind", "success")
-            put("value", result.value)
+            // Void 반환은 value를 뺀다(ADR-0020). 빠진 선택 값은 null로 읽히므로 Optional 반환의 null도 같은 wire다.
+            if (result.value != JsonNull) put("value", result.value)
         }
         is ShellResult.Failure -> {
             put("kind", "failure")

@@ -6,6 +6,7 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.encoding.CompositeEncoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
@@ -39,7 +40,7 @@ internal class WireValueEncoder(
         consume(JsonPrimitive(value))
     }
 
-    override fun encodeEnum(enumDescriptor: SerialDescriptor, index: Int) = consume(enumWireValue(enumDescriptor, index))
+    override fun encodeEnum(enumDescriptor: SerialDescriptor, index: Int) = consume(enumWireValues(enumDescriptor)[index])
 
     override fun encodeInline(descriptor: SerialDescriptor): Encoder =
         if (descriptor.serialName in UNSIGNED_NAMES) UnsignedEncoder(serializersModule, consume) else this
@@ -163,7 +164,7 @@ private class ListComposite(
     }
 
     override fun finish() {
-        val isSet = descriptor.serialName.endsWith("HashSet") || descriptor.serialName.endsWith(".Set")
+        val isSet = isSetDescriptor(descriptor)
         val elementKind = descriptor.getElementDescriptor(0)
         consume(JsonArray(if (isSet && isOrdered(elementKind)) items.sortedWith(WireOrder(elementKind)) else items))
     }
@@ -195,7 +196,7 @@ private class MapComposite(
     }
 }
 
-/** `{"kind": "<SerialName>", 필드…}`. 다형성 serializer는 0번에 타입 이름, 1번에 값을 넣는다. */
+/** `{"kind": "<타입 이름, 첫 글자 소문자>", 필드…}`. 다형성 serializer는 0번에 serialName, 1번에 값을 넣는다. */
 private class SealedComposite(
     module: SerializersModule,
     private val consume: (JsonElement) -> Unit,
@@ -205,7 +206,10 @@ private class SealedComposite(
 
     override fun put(descriptor: SerialDescriptor, index: Int, element: JsonElement) {
         when (index) {
-            0 -> kind = (element as JsonPrimitive).content
+            0 -> {
+                val serialName = (element as JsonPrimitive).content
+                kind = sealedKinds(descriptor).entries.first { it.value == serialName }.key
+            }
             else -> body = element as? JsonObject
                 ?: throw IllegalArgumentException("sealed case must encode as an object, was $element")
         }
@@ -219,9 +223,36 @@ private class SealedComposite(
     }
 }
 
-internal fun enumWireValue(descriptor: SerialDescriptor, index: Int): JsonPrimitive {
-    val raw = rawInt(descriptor, index)
-    return if (raw != null) JsonPrimitive(raw) else JsonPrimitive(descriptor.getElementName(index))
+/**
+ * enum 항목마다의 wire 값. `@WireRawInt`는 모든 항목에 붙이거나 하나도 붙이지 않고 `@WireRawString`과 섞지 않는다.
+ * 두 항목의 wire 값이 같으면 디코딩이 다른 항목을 돌려주므로 계약 위반이다.
+ */
+internal fun enumWireValues(descriptor: SerialDescriptor): List<JsonPrimitive> {
+    val indices = 0 until descriptor.elementsCount
+    val ints = indices.map { rawInt(descriptor, it) }
+    require(ints.all { it == null } || (ints.all { it != null } && indices.none { rawString(descriptor, it) != null })) {
+        "enum ${descriptor.serialName}: put @WireRawInt on every entry and do not mix it with @WireRawString"
+    }
+    val values = indices.map { index ->
+        ints[index]?.let(::JsonPrimitive) ?: JsonPrimitive(rawString(descriptor, index) ?: descriptor.getElementName(index))
+    }
+    require(values.toSet().size == values.size) { "enum ${descriptor.serialName} has two entries with the same wire value" }
+    return values
+}
+
+internal fun rawString(descriptor: SerialDescriptor, index: Int): String? =
+    descriptor.getElementAnnotations(index).filterIsInstance<WireRawString>().firstOrNull()?.value
+
+/** sealed 하위 타입의 `kind`: serialName의 마지막 마디, 첫 글자 소문자(Swift case 이름과 같은 모양, ADR-0020). */
+internal fun kindOf(serialName: String): String = serialName.substringAfterLast('.').replaceFirstChar { it.lowercaseChar() }
+
+/** sealed 디스크립터의 `kind` → 하위 타입 serialName. 두 하위 타입이 같은 `kind`가 되면 계약 위반이다. */
+internal fun sealedKinds(sealed: SerialDescriptor): Map<String, String> {
+    val byKind = sealed.getElementDescriptor(1).elementDescriptors.map { it.serialName }.groupBy(::kindOf)
+    require("" !in byKind) { "sealed ${sealed.serialName} has a case with an empty kind" }
+    val clash = byKind.entries.firstOrNull { it.value.size > 1 }
+    require(clash == null) { "sealed ${sealed.serialName} has two cases with kind '${clash?.key}'" }
+    return byKind.mapValues { it.value.single() }
 }
 
 internal fun rawInt(descriptor: SerialDescriptor, index: Int): Int? =
@@ -274,5 +305,8 @@ private class WireOrder(descriptor: SerialDescriptor) : Comparator<JsonElement> 
         val INTEGER = Regex("-?[0-9]+")
     }
 }
+
+internal fun isSetDescriptor(descriptor: SerialDescriptor): Boolean =
+    descriptor.serialName.endsWith("HashSet") || descriptor.serialName.endsWith(".Set")
 
 internal val UNSIGNED_NAMES: Set<String> = setOf("kotlin.UByte", "kotlin.UShort", "kotlin.UInt", "kotlin.ULong")

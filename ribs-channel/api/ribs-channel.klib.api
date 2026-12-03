@@ -13,6 +13,13 @@ open annotation class com.carti.ribs.channel/WireRawInt : kotlin/Annotation { //
         final fun <get-value>(): kotlin/Int // com.carti.ribs.channel/WireRawInt.value.<get-value>|<get-value>(){}[0]
 }
 
+open annotation class com.carti.ribs.channel/WireRawString : kotlin/Annotation { // com.carti.ribs.channel/WireRawString|null[0]
+    constructor <init>(kotlin/String) // com.carti.ribs.channel/WireRawString.<init>|<init>(kotlin.String){}[0]
+
+    final val value // com.carti.ribs.channel/WireRawString.value|{}value[0]
+        final fun <get-value>(): kotlin/String // com.carti.ribs.channel/WireRawString.value.<get-value>|<get-value>(){}[0]
+}
+
 sealed interface com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage|null[0]
     final class Action : com.carti.ribs.channel/ChannelMessage { // com.carti.ribs.channel/ChannelMessage.Action|null[0]
         constructor <init>(kotlin/String, kotlinx.serialization.json/JsonElement) // com.carti.ribs.channel/ChannelMessage.Action.<init>|<init>(kotlin.String;kotlinx.serialization.json.JsonElement){}[0]
@@ -206,10 +213,54 @@ final object com.carti.ribs.channel/Wire { // com.carti.ribs.channel/Wire|null[0
     final fun <#A1: kotlin/Any?> encodeToString(kotlinx.serialization/SerializationStrategy<#A1>, #A1): kotlin/String // com.carti.ribs.channel/Wire.encodeToString|encodeToString(kotlinx.serialization.SerializationStrategy<0:0>;0:0){0§<kotlin.Any?>}[0]
 }
 
+final object com.carti.ribs.channel/WireBytes : kotlinx.serialization/KSerializer<kotlin/String> { // com.carti.ribs.channel/WireBytes|null[0]
+    final val descriptor // com.carti.ribs.channel/WireBytes.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireBytes.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): kotlin/String // com.carti.ribs.channel/WireBytes.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, kotlin/String) // com.carti.ribs.channel/WireBytes.serialize|serialize(kotlinx.serialization.encoding.Encoder;kotlin.String){}[0]
+}
+
 final object com.carti.ribs.channel/WireEpochMillis : kotlinx.serialization/KSerializer<kotlin/Long> { // com.carti.ribs.channel/WireEpochMillis|null[0]
     final val descriptor // com.carti.ribs.channel/WireEpochMillis.descriptor|{}descriptor[0]
         final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireEpochMillis.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
 
     final fun deserialize(kotlinx.serialization.encoding/Decoder): kotlin/Long // com.carti.ribs.channel/WireEpochMillis.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
     final fun serialize(kotlinx.serialization.encoding/Encoder, kotlin/Long) // com.carti.ribs.channel/WireEpochMillis.serialize|serialize(kotlinx.serialization.encoding.Encoder;kotlin.Long){}[0]
+}
+
+final object com.carti.ribs.channel/WireSchema { // com.carti.ribs.channel/WireSchema|null[0]
+    final const val VERSION // com.carti.ribs.channel/WireSchema.VERSION|{}VERSION[0]
+        final fun <get-VERSION>(): kotlin/Int // com.carti.ribs.channel/WireSchema.VERSION.<get-VERSION>|<get-VERSION>(){}[0]
+
+    final fun build(kotlin.collections/List<com.carti.ribs.channel/WireSchema.Feature>): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/WireSchema.build|build(kotlin.collections.List<com.carti.ribs.channel.WireSchema.Feature>){}[0]
+
+    final class Feature { // com.carti.ribs.channel/WireSchema.Feature|null[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.descriptors/SerialDescriptor, kotlinx.serialization.descriptors/SerialDescriptor, kotlin/Boolean = ...) // com.carti.ribs.channel/WireSchema.Feature.<init>|<init>(kotlin.String;kotlinx.serialization.descriptors.SerialDescriptor;kotlinx.serialization.descriptors.SerialDescriptor;kotlin.Boolean){}[0]
+
+        final val action // com.carti.ribs.channel/WireSchema.Feature.action|{}action[0]
+            final fun <get-action>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireSchema.Feature.action.<get-action>|<get-action>(){}[0]
+        final val hasChildSlots // com.carti.ribs.channel/WireSchema.Feature.hasChildSlots|{}hasChildSlots[0]
+            final fun <get-hasChildSlots>(): kotlin/Boolean // com.carti.ribs.channel/WireSchema.Feature.hasChildSlots.<get-hasChildSlots>|<get-hasChildSlots>(){}[0]
+        final val name // com.carti.ribs.channel/WireSchema.Feature.name|{}name[0]
+            final fun <get-name>(): kotlin/String // com.carti.ribs.channel/WireSchema.Feature.name.<get-name>|<get-name>(){}[0]
+        final val state // com.carti.ribs.channel/WireSchema.Feature.state|{}state[0]
+            final fun <get-state>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireSchema.Feature.state.<get-state>|<get-state>(){}[0]
+    }
+}
+
+final object com.carti.ribs.channel/WireUrl : kotlinx.serialization/KSerializer<kotlin/String> { // com.carti.ribs.channel/WireUrl|null[0]
+    final val descriptor // com.carti.ribs.channel/WireUrl.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireUrl.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): kotlin/String // com.carti.ribs.channel/WireUrl.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, kotlin/String) // com.carti.ribs.channel/WireUrl.serialize|serialize(kotlinx.serialization.encoding.Encoder;kotlin.String){}[0]
+}
+
+final object com.carti.ribs.channel/WireUuid : kotlinx.serialization/KSerializer<kotlin/String> { // com.carti.ribs.channel/WireUuid|null[0]
+    final val descriptor // com.carti.ribs.channel/WireUuid.descriptor|{}descriptor[0]
+        final fun <get-descriptor>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireUuid.descriptor.<get-descriptor>|<get-descriptor>(){}[0]
+
+    final fun deserialize(kotlinx.serialization.encoding/Decoder): kotlin/String // com.carti.ribs.channel/WireUuid.deserialize|deserialize(kotlinx.serialization.encoding.Decoder){}[0]
+    final fun serialize(kotlinx.serialization.encoding/Encoder, kotlin/String) // com.carti.ribs.channel/WireUuid.serialize|serialize(kotlinx.serialization.encoding.Encoder;kotlin.String){}[0]
 }

@@ -43,7 +43,12 @@ class WireValuesFixtureTest {
 
         assertEquals(original.size, actions.size)
         assertEquals(SampleViewAction.Refresh, actions[0])
-        assertEquals(SampleViewAction.Transfer(WireDecimal("-0.05"), Long.MIN_VALUE), actions.last())
+        assertEquals(SampleViewAction.Transfer(WireDecimal("-0.05"), Long.MIN_VALUE), actions[10])
+        assertEquals(SampleViewAction.Seek(Int.MIN_VALUE), actions[11])
+        assertEquals(SampleViewAction.LoadPage(Page(listOf(Tag("a", 1u)), "c2")), actions[13])
+        assertEquals(SampleViewAction.Evaluate(Expr.Sum(listOf(Expr.Number(1), Expr.Negate(Expr.Number(2))))), actions[15])
+        assertEquals(SampleViewAction.Fetched(FetchResult.Failure(FetchError.NotFound("/todos/9"))), actions[19])
+        assertEquals(SampleViewAction.Saved(SaveResult.Success), actions[21])
         assertJsonValueEquals(original, Wire.encodeToJsonElement(serializer, actions))
     }
 }
