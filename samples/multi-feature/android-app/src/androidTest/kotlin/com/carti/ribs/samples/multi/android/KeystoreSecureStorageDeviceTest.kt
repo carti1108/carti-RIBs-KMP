@@ -24,7 +24,9 @@ class KeystoreSecureStorageDeviceTest {
     private val prefs = context.getSharedPreferences(KeystoreSecureStorage.PREFS_NAME, android.content.Context.MODE_PRIVATE)
 
     @Before
-    fun setUp() = clearSavedSession()
+    fun setUp() {
+        prefs.edit().clear().commit()
+    }
 
     @Test
     fun writeReadOverwriteDelete() = runBlocking {

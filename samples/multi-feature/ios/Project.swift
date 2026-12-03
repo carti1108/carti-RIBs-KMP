@@ -63,14 +63,5 @@ let project = Project(
             dependencies: [appShared, swiftAdapter, .target(name: "LoginFeature")],
             settings: swiftSettings
         ),
-        .target(
-            name: "MultiFeatureSampleUITests",
-            destinations: .iOS,
-            product: .uiTests,
-            bundleId: "com.carti.ribs.samples.multi.uitests",
-            deploymentTargets: deployment,
-            sources: ["UITests/**"],
-            dependencies: [.target(name: "MultiFeatureSample")]
-        ),
     ]
 )
