@@ -5,7 +5,7 @@ import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.StructureKind
 
 /**
- * 채널로 부르는 셸 기능 하나의 wire 모양(ADR-0023, carti-RIBs-Swift ADR-0043).
+ * 채널로 부르는 셸 기능 하나의 wire 모양(`docs/wire-format.md` "셸 기능 호출", ADR-0023).
  * [name]은 wire `request.port`이고 스키마 `shellCapabilities[].name`이다.
  *
  * 코어가 보는 셸 기능 인터페이스(ADR-0017)는 그대로 두고, 채널 어댑터가 이 모양으로 [WireChannel.call]을 부른 뒤

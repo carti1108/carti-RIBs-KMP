@@ -8,7 +8,7 @@ import kotlinx.serialization.modules.EmptySerializersModule
 import kotlinx.serialization.modules.SerializersModule
 
 /**
- * wire v1 값 코덱(carti-RIBs-Swift `docs/wire-format.md`, ADR-0019). 계약은 평범한 `@Serializable` 타입이고,
+ * wire v1 값 코덱(`docs/wire-format.md` "값", ADR-0019). 계약은 평범한 `@Serializable` 타입이고,
  * 이 코덱이 descriptor 종류에 따라 wire 규칙을 적용한다.
  *
  * - `Int`·`Short`·`Byte`·`UInt`·`UShort`·`UByte`: 정수 숫자. `Long`·`ULong`: 10진 문자열.

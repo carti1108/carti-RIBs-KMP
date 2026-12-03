@@ -17,11 +17,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 화면 계약(상태·액션 serializer)에서 스키마 JSON을 만든다. carti-RIBs-Swift `bridge-gen --schema-out`과 같은 형식이고
- * 타입은 중립 이름(`int32`, `timestamp-ms`…)으로 쓴다(ADR-0020, Swift ADR-0040).
+ * 화면 계약(상태·액션 serializer)에서 스키마 JSON(`docs/schema-json.md`)을 만든다.
+ * 타입은 중립 이름(`int32`, `timestamp-ms`…)으로 쓴다(ADR-0020).
  *
- * Swift 전용 필드(`interfaceModule`, 액션 인자 `label`)는 Kotlin 계약에 없어서 쓰지 않는다.
- * `types`는 처음 쓰인 순서다(Swift는 선언 순서).
+ * 다른 구현 전용 필드(`interfaceModule`, 인자 `label`)는 쓰지 않는다.
+ * `types`는 처음 쓰인 순서다.
  */
 public object WireSchema {
     /**

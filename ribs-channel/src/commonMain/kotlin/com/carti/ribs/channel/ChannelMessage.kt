@@ -10,7 +10,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /**
- * 채널 메시지 하나(wire v1 envelope, carti-RIBs-Swift `docs/wire-format.md`). 모든 메시지는 `"v": 1`과 `op`를 가진다.
+ * 채널 메시지 하나(wire v1 envelope, `docs/wire-format.md`). 모든 메시지는 `"v": 1`과 `op`를 가진다.
  *
  * - 받을 때: `v`가 1이 아니거나, 모르는 `op`이거나, 필수 필드가 빠지면 [WireDecodingException]. 모르는 필드는 무시한다.
  * - 선택 필드(`parentId`, `slot`)는 없으면 빼서 보내고, 받을 때 `null`도 없는 것으로 본다.
@@ -32,7 +32,7 @@ public sealed interface ChannelMessage {
     public data class Unmount(val screenId: String) : ChannelMessage
 
     /**
-     * 코어 → 셸: 셸 기능 호출. [capability]는 wire 필드 `port`다(명세가 아직 이전 용어를 쓴다, carti-RIBs-Swift #51).
+     * 코어 → 셸: 셸 기능 호출. [capability]는 wire 필드 `port`다(필드 이름은 v1 그대로 둔다, `docs/wire-format.md`).
      * [args]는 인자 이름을 키로 한 객체다.
      */
     public data class Request(
