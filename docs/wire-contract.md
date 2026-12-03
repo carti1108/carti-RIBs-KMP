@@ -1,6 +1,6 @@
 # wire 계약 쓰기 (`ribs-channel`)
 
-다른 언어 셸과 채널로 주고받는 화면 상태·액션을 Kotlin으로 쓰는 법이다. 형식 자체는 carti-RIBs-Swift `docs/wire-format.md`가 기준이다. 이 레포의 결정은 [ADR-0019](adr/ADR-0019-ribs-channel-wire-codec.md)(코덱)와 [ADR-0020](adr/ADR-0020-kotlin-wire-type-table.md)(타입 표, `kind`, 스키마)에 있다.
+다른 언어 셸과 채널로 주고받는 화면 상태·액션을 Kotlin으로 쓰는 법이다. 형식 자체는 carti-RIBs-Swift `docs/wire-format.md`가 기준이다. 이 레포의 결정은 [ADR-0019](adr/ADR-0019-ribs-channel-wire-codec.md)(코덱)와 [ADR-0020](adr/ADR-0020-kotlin-wire-type-table.md)(타입 표, `kind`, 스키마), [ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)(스키마 version 3, 호환 규칙)에 있다.
 
 ## 타입 표
 
@@ -51,8 +51,20 @@ enum class Priority { @WireRawInt(0) low, @WireRawInt(5) normal }  // wire 0, 5
 
 ```kotlin
 val schema = WireSchema.build(
-    listOf(WireSchema.Feature("Todo", TodoViewState.serializer().descriptor, TodoViewAction.serializer().descriptor)),
+    listOf(
+        WireSchema.Feature(
+            "Todo",
+            TodoViewState.serializer().descriptor,
+            TodoViewAction.serializer().descriptor,
+            slots = listOf("detail"), // 자식 화면 슬롯. wire mount.slot 값. 자식이 없으면 생략
+        ),
+    ),
 )
 ```
 
-Swift `bridge-gen --schema-out`과 같은 형식이다. Swift 전용 필드(`interfaceModule`, `label`)는 없고, sealed case는 `kind` 이름순이다.
+Swift `bridge-gen --schema-out`과 같은 형식이고 `version`은 3이다. Swift 전용 필드(`interfaceModule`, `label`)는 없고, sealed case는 `kind` 이름순이다. Swift `bridge-gen --schema-in`이 이 출력을 그대로 읽는다.
+
+## 버전
+
+- 메시지 envelope는 `v`(지금 1, `ChannelMessage.VERSION`), 스키마 JSON은 `version`(지금 3, `WireSchema.VERSION`)이다.
+- carti-RIBs-Swift와는 번호가 같을 때만 서로 읽는다. 같은 번호 안에서는 선택 필드만 더한다. 필드를 지우거나 뜻을 바꾸면 번호를 올리고 상대 레포에 이슈를 연다([ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)).
