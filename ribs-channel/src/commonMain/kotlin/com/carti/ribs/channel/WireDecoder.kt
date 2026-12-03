@@ -4,7 +4,6 @@ import kotlinx.serialization.DeserializationStrategy
 import kotlinx.serialization.descriptors.PolymorphicKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.StructureKind
-import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.encoding.CompositeDecoder
 import kotlinx.serialization.encoding.CompositeDecoder.Companion.DECODE_DONE
 import kotlinx.serialization.encoding.Decoder
@@ -289,11 +288,9 @@ private class SealedDecoder(
     override fun child(descriptor: SerialDescriptor, index: Int): WireValueDecoder = when (index) {
         0 -> {
             val kind = json["kind"] ?: throw WireDecodingException("$path: missing field 'kind'")
-            val known = descriptor.getElementDescriptor(1).elementDescriptors.map { it.serialName }
-            if (kind !is JsonPrimitive || !kind.isString || kind.content !in known) {
-                throw WireDecodingException("$path.kind: unknown kind")
-            }
-            WireValueDecoder(serializersModule, kind, "$path.kind")
+            val serialName = (kind as? JsonPrimitive)?.takeIf { it.isString }?.let { sealedKinds(descriptor)[it.content] }
+                ?: throw WireDecodingException("$path.kind: unknown kind")
+            WireValueDecoder(serializersModule, JsonPrimitive(serialName), "$path.kind")
         }
         else -> WireValueDecoder(serializersModule, json, path)
     }

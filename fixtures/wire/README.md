@@ -2,8 +2,8 @@
 
 carti-RIBs-Swift `Fixtures/wire/`의 복사본이다(ADR-0019). 원본 설명은 그쪽 `Fixtures/wire/README.md`에 있다.
 
-- 출처: https://github.com/carti1108/carti-RIBs-Swift/tree/e36b1eebcad471d4a3e9f086a5c11d3f08098f89/Fixtures/wire
-- 출처 커밋: `e36b1eebcad471d4a3e9f086a5c11d3f08098f89`
+- 출처: https://github.com/carti1108/carti-RIBs-Swift/tree/b2f22391e4ab8789c32a412429e1b5bbb265e028/Fixtures/wire
+- 출처 커밋: `b2f22391e4ab8789c32a412429e1b5bbb265e028`
 - 파일은 고치지 않는다. 원본이 바뀌면 새 커밋에서 통째로 다시 복사하고 위 커밋을 바꾼다. 차이는 이 레포 diff로 검토한다.
 
 `ribs-channel`의 `generateWireFixtures` 태스크가 이 폴더를 commonTest용 Kotlin 상수(`WireFixtures`)로 만든다. JS·Native 테스트는 파일을 읽을 수 없어서다.

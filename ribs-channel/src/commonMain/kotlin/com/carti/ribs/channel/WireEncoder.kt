@@ -6,6 +6,7 @@ import kotlinx.serialization.descriptors.PrimitiveKind
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.descriptors.SerialKind
 import kotlinx.serialization.descriptors.StructureKind
+import kotlinx.serialization.descriptors.elementDescriptors
 import kotlinx.serialization.encoding.CompositeEncoder
 import kotlinx.serialization.encoding.Encoder
 import kotlinx.serialization.json.JsonArray
@@ -195,7 +196,7 @@ private class MapComposite(
     }
 }
 
-/** `{"kind": "<SerialName>", 필드…}`. 다형성 serializer는 0번에 타입 이름, 1번에 값을 넣는다. */
+/** `{"kind": <wireKind>, 필드…}`. 다형성 serializer는 0번에 타입 이름, 1번에 값을 넣는다. */
 private class SealedComposite(
     module: SerializersModule,
     private val consume: (JsonElement) -> Unit,
@@ -205,7 +206,7 @@ private class SealedComposite(
 
     override fun put(descriptor: SerialDescriptor, index: Int, element: JsonElement) {
         when (index) {
-            0 -> kind = (element as JsonPrimitive).content
+            0 -> kind = sealedKinds(descriptor).entries.single { it.value == (element as JsonPrimitive).content }.key
             else -> body = element as? JsonObject
                 ?: throw IllegalArgumentException("sealed case must encode as an object, was $element")
         }
@@ -217,6 +218,21 @@ private class SealedComposite(
         require("kind" !in body) { "sealed case '$kind' must not have a property named 'kind'" }
         consume(JsonObject(mapOf("kind" to JsonPrimitive(kind)) + body))
     }
+}
+
+/**
+ * sealed 하위 타입의 wire `kind`. `SerialName`의 마지막 `.` 뒤 이름에서 첫 글자를 소문자로 바꾼다(ADR-0040 결정 1).
+ * `@SerialName`이 없으면 클래스 이름(`…SampleViewAction.Seek` → `seek`)이다.
+ */
+internal fun wireKind(serialName: String): String =
+    serialName.substringAfterLast('.').replaceFirstChar { it.lowercaseChar() }
+
+/** 다형성 descriptor의 `kind` → 하위 타입 `SerialName`. 두 하위 타입이 같은 `kind`가 되면 계약 위반이다. */
+internal fun sealedKinds(descriptor: SerialDescriptor): Map<String, String> {
+    val names = descriptor.getElementDescriptor(1).elementDescriptors.map { it.serialName }
+    val kinds = names.associateBy(::wireKind)
+    check(kinds.size == names.size) { "sealed ${descriptor.serialName} has subtypes with the same kind" }
+    return kinds
 }
 
 internal fun enumWireValue(descriptor: SerialDescriptor, index: Int): JsonPrimitive {
