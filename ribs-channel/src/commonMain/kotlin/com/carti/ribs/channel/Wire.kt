@@ -12,7 +12,7 @@ import kotlinx.serialization.modules.SerializersModule
  * 이 코덱이 descriptor 종류에 따라 wire 규칙을 적용한다.
  *
  * - `Int`·`Short`·`Byte`·`UInt`·`UShort`·`UByte`: 정수 숫자. `Long`·`ULong`: 10진 문자열.
- * - `enum`: `@SerialName` 문자열, 또는 [WireRawInt] 숫자. `sealed`: `{"kind": …, 필드…}`.
+ * - `enum`: [WireRawString] 값(없으면 항목 이름) 문자열, 또는 [WireRawInt] 숫자. `sealed`: `{"kind": <하위 타입 이름, 첫 글자 소문자>, 필드…}`.
  * - 문자열·문자열 enum 키 `Map`: 객체. 그 밖의 키: `[{"key", "value"}]`. `Set`·키는 순서를 가지면 정렬한다.
  * - 정보를 잃는 값은 [WireDecodingException]. NaN·무한대 인코딩은 계약 위반(`IllegalArgumentException`).
  */

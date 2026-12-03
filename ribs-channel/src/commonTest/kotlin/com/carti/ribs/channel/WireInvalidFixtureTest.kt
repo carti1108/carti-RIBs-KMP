@@ -31,6 +31,26 @@ class WireInvalidFixtureTest {
     }
 
     @Test
+    fun adr0040InvalidActionsFailForTheExpectedReason() {
+        val items = Json.parseToJsonElement(WireFixtures.text("invalid/SampleViewAction.json")) as JsonArray
+
+        val messages = items.takeLast(5).map { item ->
+            assertFailsWith<WireDecodingException> { Wire.decodeFromJsonElement(SampleViewAction.serializer(), item) }.message
+        }
+
+        assertEquals(
+            listOf(
+                "$.offset: Int32 out of range",
+                "$.offset: Int32 out of range",
+                "$.value.error: expected object with kind",
+                "$.value: missing field 'value'",
+                "$.value.value.value: Int32 out of range",
+            ),
+            messages,
+        )
+    }
+
+    @Test
     fun errorNamesThePathNotTheValue() {
         val error = assertFailsWith<WireDecodingException> {
             Wire.decodeFromString(SampleViewAction.serializer(), """{"kind":"resize","width":70000,"height":1,"scale":1}""")
