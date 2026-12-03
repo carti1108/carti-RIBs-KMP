@@ -236,14 +236,14 @@ final object com.carti.ribs.channel/WireSchema { // com.carti.ribs.channel/WireS
     final fun build(kotlin.collections/List<com.carti.ribs.channel/WireSchema.Feature>): kotlinx.serialization.json/JsonObject // com.carti.ribs.channel/WireSchema.build|build(kotlin.collections.List<com.carti.ribs.channel.WireSchema.Feature>){}[0]
 
     final class Feature { // com.carti.ribs.channel/WireSchema.Feature|null[0]
-        constructor <init>(kotlin/String, kotlinx.serialization.descriptors/SerialDescriptor, kotlinx.serialization.descriptors/SerialDescriptor, kotlin/Boolean = ...) // com.carti.ribs.channel/WireSchema.Feature.<init>|<init>(kotlin.String;kotlinx.serialization.descriptors.SerialDescriptor;kotlinx.serialization.descriptors.SerialDescriptor;kotlin.Boolean){}[0]
+        constructor <init>(kotlin/String, kotlinx.serialization.descriptors/SerialDescriptor, kotlinx.serialization.descriptors/SerialDescriptor, kotlin.collections/List<kotlin/String> = ...) // com.carti.ribs.channel/WireSchema.Feature.<init>|<init>(kotlin.String;kotlinx.serialization.descriptors.SerialDescriptor;kotlinx.serialization.descriptors.SerialDescriptor;kotlin.collections.List<kotlin.String>){}[0]
 
         final val action // com.carti.ribs.channel/WireSchema.Feature.action|{}action[0]
             final fun <get-action>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireSchema.Feature.action.<get-action>|<get-action>(){}[0]
-        final val hasChildSlots // com.carti.ribs.channel/WireSchema.Feature.hasChildSlots|{}hasChildSlots[0]
-            final fun <get-hasChildSlots>(): kotlin/Boolean // com.carti.ribs.channel/WireSchema.Feature.hasChildSlots.<get-hasChildSlots>|<get-hasChildSlots>(){}[0]
         final val name // com.carti.ribs.channel/WireSchema.Feature.name|{}name[0]
             final fun <get-name>(): kotlin/String // com.carti.ribs.channel/WireSchema.Feature.name.<get-name>|<get-name>(){}[0]
+        final val slots // com.carti.ribs.channel/WireSchema.Feature.slots|{}slots[0]
+            final fun <get-slots>(): kotlin.collections/List<kotlin/String> // com.carti.ribs.channel/WireSchema.Feature.slots.<get-slots>|<get-slots>(){}[0]
         final val state // com.carti.ribs.channel/WireSchema.Feature.state|{}state[0]
             final fun <get-state>(): kotlinx.serialization.descriptors/SerialDescriptor // com.carti.ribs.channel/WireSchema.Feature.state.<get-state>|<get-state>(){}[0]
     }

@@ -26,10 +26,43 @@ class WireSchemaTest {
         val swift = Json.parseToJsonElement(WireFixtures.text("schema/Sample.json"))
 
         val kotlin = WireSchema.build(
-            listOf(WireSchema.Feature("Sample", SampleViewState.serializer().descriptor, SampleViewAction.serializer().descriptor)),
+            listOf(
+                WireSchema.Feature(
+                    "Sample",
+                    SampleViewState.serializer().descriptor,
+                    SampleViewAction.serializer().descriptor,
+                    slots = listOf("main", "aside"),
+                ),
+            ),
         )
 
         assertJsonValueEquals(comparable(swift), comparable(kotlin))
+    }
+
+    @Test
+    fun schemaVersionIsThreeAndFeatureWithoutChildrenHasEmptySlots() {
+        val schema = WireSchema.build(listOf(WireSchema.Feature("Money", MoneyState.serializer().descriptor, NoAction.serializer().descriptor)))
+        val feature = schema.getValue("features").jsonArray[0].jsonObject
+
+        assertEquals(3, schema.getValue("version").jsonPrimitive.content.toInt())
+        assertEquals(JsonArray(emptyList()), feature.getValue("slots"))
+        assertEquals(null, feature["hasChildSlots"])
+    }
+
+    @Test
+    fun duplicateSlotNameIsAnError() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            WireSchema.Feature("Dup", MoneyState.serializer().descriptor, NoAction.serializer().descriptor, slots = listOf("main", "main"))
+        }
+
+        assertEquals("feature 'Dup' has duplicate slot names: [main]", error.message)
+    }
+
+    @Test
+    fun emptySlotNameIsAnError() {
+        assertFailsWith<IllegalArgumentException> {
+            WireSchema.Feature("Blank", MoneyState.serializer().descriptor, NoAction.serializer().descriptor, slots = listOf(""))
+        }
     }
 
     @Test

@@ -24,19 +24,29 @@ import kotlinx.serialization.json.put
  * `types`는 처음 쓰인 순서다(Swift는 선언 순서).
  */
 public object WireSchema {
-    /** 스키마 JSON 형식 버전. wire `v`와 따로 간다. */
-    public const val VERSION: Int = 2
+    /**
+     * 스키마 JSON 형식 버전. wire `v`와 따로 간다. 두 레포는 이 번호가 같을 때만 서로의 스키마를 읽는다(ADR-0022).
+     * 3: `features[].hasChildSlots` 대신 `features[].slots`.
+     */
+    public const val VERSION: Int = 3
 
     /**
      * 화면 하나의 계약. [state]는 `data class`, [action]은 sealed 타입의 디스크립터다.
-     * [hasChildSlots]는 자식 화면 자리를 가지는지다(carti-RIBs-Swift #46).
+     * [slots]는 자식 화면을 둘 슬롯 이름이고, wire `mount.slot` 값이 된다. 자식이 없으면 비운다.
+     * 슬롯 이름이 비었거나 겹치면 [IllegalArgumentException].
      */
     public class Feature(
         public val name: String,
         public val state: SerialDescriptor,
         public val action: SerialDescriptor,
-        public val hasChildSlots: Boolean = false,
-    )
+        public val slots: List<String> = emptyList(),
+    ) {
+        init {
+            require(slots.none { it.isEmpty() }) { "feature '$name' has an empty slot name" }
+            val duplicates = slots.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
+            require(duplicates.isEmpty()) { "feature '$name' has duplicate slot names: $duplicates" }
+        }
+    }
 
     /** 계약이 wire 규칙으로 나타낼 수 없으면(지원하지 않는 타입, 이름 충돌, `kind` 필드) [IllegalArgumentException]. */
     public fun build(features: List<Feature>): JsonObject {
@@ -66,7 +76,7 @@ private class SchemaTypes {
             put("name", feature.name)
             put("stateType", typeName(feature.state))
             put("actionType", typeName(feature.action))
-            put("hasChildSlots", feature.hasChildSlots)
+            put("slots", JsonArray(feature.slots.map(::JsonPrimitive)))
             put("stateFields", fields(feature.state))
             put("actions", cases(feature.action))
         }
