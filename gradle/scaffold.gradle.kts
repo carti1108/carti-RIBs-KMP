@@ -3,23 +3,24 @@
  *
  * ./gradlew newRib -Pname=Profile -Ppackage=com.example.app.profile \
  *     -PkotlinDir=app-shared/src/commonMain/kotlin \
- *     [-PswiftDir=ios/Sources -PswiftModule=AppShared] [-PcomposeDir=android/src/main/kotlin -PcomposePackage=com.example.android]
+ *     [-PswiftDir=ios/Sources] [-PcomposeDir=android/src/main/kotlin -PcomposePackage=com.example.android]
  *
  * 만드는 파일(이미 있으면 실패하고 아무것도 덮어쓰지 않는다):
- * - <kotlinDir>/<package 경로>/<Name>.kt: 뷰 계약, Dependency, Listener, Builder, Interactor, Router
+ * - <kotlinDir>/<package 경로>/<Name>.kt: 상태·액션·뷰 계약(ADR-0027), Dependency, Listener, Builder, Interactor, Router
  * - <kotlinDir의 commonMain → commonTest>/<package 경로>/<Name>InteractorTest.kt
- * - <swiftDir>/<Name>Screen.swift (선택), <composeDir>/<composePackage 경로>/<Name>Screen.kt (선택)
- *   플랫폼 파일 하나에 순수 뷰(값·콜백만 받음)와 어댑터(뷰 계약 구현)를 따로 둔다(ADR-0011).
+ * - <swiftDir>/<Name>View.swift (선택): 순수 SwiftUI 뷰. iOS는 채널로 그리므로 어댑터는 채널 앱 화면 switch의 case 하나다(ADR-0021).
+ *   연결할 코드는 태스크가 끝날 때 출력한다.
+ * - <composeDir>/<composePackage 경로>/<Name>Screen.kt (선택): 순수 뷰와 어댑터(뷰 계약 구현)(ADR-0011).
+ * 공유 모듈에는 kotlinx-serialization 플러그인이 있어야 한다. 상태·액션이 그대로 wire 타입이다.
  */
 
 val newRib = tasks.register("newRib") {
     group = "ribs"
-    description = "Generates a RIB (Kotlin) with optional SwiftUI and Compose screens."
+    description = "Generates a RIB (Kotlin) with optional SwiftUI and Compose views."
     val name = providers.gradleProperty("name")
     val pkg = providers.gradleProperty("package")
     val kotlinDir = providers.gradleProperty("kotlinDir")
     val swiftDir = providers.gradleProperty("swiftDir")
-    val swiftModule = providers.gradleProperty("swiftModule")
     val composeDir = providers.gradleProperty("composeDir")
     val composePackage = providers.gradleProperty("composePackage")
     val root = layout.projectDirectory
@@ -37,10 +38,7 @@ val newRib = tasks.register("newRib") {
             root.file("${sourceDir.replace("commonMain", "commonTest")}/$packagePath/${ribName}InteractorTest.kt").asFile
                 to ribTest(ribName, packageName),
         )
-        swiftDir.orNull?.let { dir ->
-            val module = swiftModule.orNull ?: error("-PswiftModule (your Kotlin framework name) is required with -PswiftDir")
-            outputs[root.file("$dir/${ribName}Screen.swift").asFile] = ribSwift(ribName, module)
-        }
+        swiftDir.orNull?.let { dir -> outputs[root.file("$dir/${ribName}View.swift").asFile] = ribSwift(ribName) }
         composeDir.orNull?.let { dir ->
             val composePkg = composePackage.orNull ?: error("-PcomposePackage is required with -PcomposeDir")
             outputs[root.file("$dir/${composePkg.replace('.', '/')}/${ribName}Screen.kt").asFile] =
@@ -55,45 +53,34 @@ val newRib = tasks.register("newRib") {
             println("created ${file.relativeTo(root.asFile)}")
         }
         println("Next: implement ${ribName}Dependency in the parent Component (forward make${ribName}View() up to the platform root dependency), wire ${ribName}Builder in the parent Router.")
+        if (swiftDir.isPresent) println(channelWiring(ribName))
     }
 }
 
 fun ribKotlin(n: String, pkg: String): String = """
-@file:OptIn(ExperimentalObjCName::class)
-
 package $pkg
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.Dependency
-import com.carti.ribs.Presentable
 import com.carti.ribs.PresentableInteractor
-import com.carti.ribs.ViewControllable
+import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouter
-import kotlin.experimental.ExperimentalObjCName
-import kotlin.native.ObjCName
+import kotlinx.serialization.Serializable
 
-/** 뷰 → 공유 코드: 사용자 입력. */
-interface ${n}PresentableListener {
-    fun didTapClose()
-}
-
-/** 뷰가 그릴 화면 상태. Interactor가 [${n}Presentable.render]로 한 번에 넘긴다. */
+/** 화면 상태 한 벌. Interactor가 render로 한 번에 넘긴다. 채널에서는 그대로 wire 타입이다(ADR-0027). */
+@Serializable
 data class ${n}ViewState(val title: String = "")
 
-/** Interactor → 뷰: 플랫폼이 구현하는 뷰 계약(ADR-0006). 메인 스레드에서만 부른다(ADR-0007). */
-interface ${n}Presentable : Presentable {
-    /** 활성 구간에만 설정된다. 플랫폼은 약한 참조로 둔다. */
-    var listener: ${n}PresentableListener?
-    /** Obj-C 이름을 RIB마다 고정한다. 없으면 여러 RIB의 `render(state:)`가 겹쳐 Swift 인자 이름이 선언 순서대로 바뀐다. */
-    @ObjCName("render$n")
-    fun render(state: ${n}ViewState)
+/** 뷰 → 공유 코드: 사용자 입력(ADR-0027). */
+@Serializable
+sealed interface ${n}ViewAction {
+    @Serializable
+    data object CloseTapped : ${n}ViewAction
 }
 
-/** Router → 뷰. 자식 화면을 붙일 때 메서드를 추가한다. */
-interface ${n}ViewControllable : ViewControllable
-
-/** 플랫폼 뷰 하나가 구현하는 묶음. Interactor는 [${n}Presentable]로, Router는 [${n}ViewControllable]로만 본다. */
-interface ${n}ViewContract : ${n}Presentable, ${n}ViewControllable
+/** 뷰 계약(ADR-0027). 플랫폼 뷰나 채널 뷰가 구현한다. 메인 스레드에서만 불린다(ADR-0007). 자식 화면을 붙이면 `SlotView`로 바꾼다. */
+typealias ${n}ViewContract = StateView<${n}ViewState, ${n}ViewAction>
 
 /** 부모가 제공해야 하는 것. */
 interface ${n}Dependency : Dependency {
@@ -113,26 +100,30 @@ class ${n}Builder(dependency: ${n}Dependency) : Builder<${n}Dependency>(dependen
 }
 
 class ${n}Interactor(
-    presenter: ${n}Presentable,
+    presenter: ${n}ViewContract,
     private val listener: ${n}Listener,
-) : PresentableInteractor<${n}Presentable>(presenter), ${n}PresentableListener {
+) : PresentableInteractor<${n}ViewContract>(presenter) {
     /** Router가 만들어질 때 자신을 넣는다(RIBs-iOS 템플릿과 같음). */
     var router: ${n}Router? = null
 
     override fun didBecomeActive() {
-        presenter.listener = this
+        presenter.actions = ActionListener(::handle)
         presenter.render(${n}ViewState(title = "$n"))
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didTapClose() = listener.didRequestClose$n()
+    private fun handle(action: ${n}ViewAction) {
+        when (action) {
+            ${n}ViewAction.CloseTapped -> listener.didRequestClose$n()
+        }
+    }
 }
 
-class ${n}Router(interactor: ${n}Interactor, view: ${n}ViewControllable) :
-    ViewableRouter<${n}Interactor, ${n}ViewControllable>(interactor, view) {
+class ${n}Router(interactor: ${n}Interactor, view: ${n}ViewContract) :
+    ViewableRouter<${n}Interactor, ${n}ViewContract>(interactor, view) {
     init {
         interactor.router = this
     }
@@ -142,6 +133,7 @@ class ${n}Router(interactor: ${n}Interactor, view: ${n}ViewControllable) :
 fun ribTest(n: String, pkg: String): String = """
 package $pkg
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.RibCoroutinesConfig
 import com.carti.ribs.RibDispatchersProvider
 import com.carti.ribs.mount
@@ -169,7 +161,7 @@ class ${n}InteractorTest {
     }
 
     @Test
-    fun activateShowsTitleAndDeactivateClearsListener() {
+    fun activateShowsTitleAndDeactivateClearsActions() {
         val view = Fake${n}View()
         val router = ${n}Builder(FakeDependency(view)).build(FakeListener())
 
@@ -177,7 +169,7 @@ class ${n}InteractorTest {
         assertEquals("$n", view.state?.title)
 
         mount.unmount()
-        assertNull(view.listener)
+        assertNull(view.actions)
     }
 
     @Test
@@ -186,13 +178,13 @@ class ${n}InteractorTest {
         val listener = FakeListener()
         ${n}Builder(FakeDependency(view)).build(listener).mount()
 
-        view.listener?.didTapClose()
+        view.actions?.onAction(${n}ViewAction.CloseTapped)
 
         assertTrue(listener.closeRequested)
     }
 
     private class Fake${n}View : ${n}ViewContract {
-        override var listener: ${n}PresentableListener? = null
+        override var actions: ActionListener<${n}ViewAction>? = null
         var state: ${n}ViewState? = null
         override fun render(state: ${n}ViewState) { this.state = state }
     }
@@ -215,37 +207,11 @@ class ${n}InteractorTest {
 }
 """.trimStart()
 
-fun ribSwift(n: String, module: String): String = """
-import $module
-import RIBsKMPSwiftUI
+fun ribSwift(n: String): String = """
 import SwiftUI
 
-/// ${n} RIB의 어댑터(ADR-0011). 뷰 계약을 구현하고 상태를 [${n}View]에 값으로 넘긴다.
-@MainActor
-@Observable
-final class ${n}Screen: NSObject, @preconcurrency ${n}ViewContract, SwiftUIRenderable {
-    @ObservationIgnored weak var listener: (any ${n}PresentableListener)?
-    private(set) var title = ""
-
-    func render$n(state: ${n}ViewState) {
-        title = state.title
-    }
-
-    func makeView() -> AnyView {
-        AnyView(${n}AdapterView(screen: self))
-    }
-}
-
-/// 어댑터 상태를 읽어 순수 뷰에 넘긴다. Observation 추적이 이 body에서 일어난다.
-private struct ${n}AdapterView: View {
-    let screen: ${n}Screen
-
-    var body: some View {
-        ${n}View(title: screen.title, onClose: { [weak screen] in screen?.listener?.didTapClose() })
-    }
-}
-
-/// ${n} 화면의 순수 뷰. 값과 콜백만 받고 공유 모듈 타입을 모른다.
+/// ${n} 화면의 순수 뷰. 값과 콜백만 받고 공유 모듈·채널 타입을 모른다(ADR-0011).
+/// 채널 앱의 화면 switch가 생성 타입 `${n}ViewState`를 풀어 넘기고, 콜백을 `${n}ViewAction`으로 보낸다.
 struct ${n}View: View {
     let title: String
     let onClose: () -> Void
@@ -264,6 +230,20 @@ struct ${n}View: View {
 }
 """.trimStart()
 
+fun channelWiring(n: String): String = """
+iOS channel wiring (ADR-0021, ADR-0027):
+  1. Channel app component (Kotlin):
+       override fun make${n}View(): ${n}ViewContract =
+           StateChannelView(channel, "$n", ${n}ViewState.serializer(), ${n}ViewAction.serializer())
+  2. Channel contract schema (Kotlin):
+       WireSchema.Feature("$n", ${n}ViewState.serializer().descriptor, ${n}ViewAction.serializer().descriptor)
+  3. Regenerate the Swift types, then add a case to the app's ChannelScreenView switch:
+       case "$n":
+           if let state = try? store.state(of: id, as: ${n}ViewState.self) {
+               ${n}View(title: state.title, onClose: { store.send(${n}ViewAction.closeTapped, to: id) })
+           }
+""".trimEnd()
+
 fun ribCompose(n: String, pkg: String, composePkg: String): String = """
 package $composePkg
 
@@ -277,14 +257,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.carti.ribs.ActionListener
 import com.carti.ribs.compose.ComposeRenderable
-import $pkg.${n}PresentableListener
+import $pkg.${n}ViewAction
 import $pkg.${n}ViewContract
 import $pkg.${n}ViewState
 
-/** ${n} RIB의 어댑터(ADR-0011). 뷰 계약을 구현하고 상태를 [${n}View]에 값으로 넘긴다. */
+/** ${n} RIB의 어댑터(ADR-0011). 상태를 [${n}View]에 값으로 넘기고, 입력을 액션으로 보낸다(ADR-0027). */
 class ${n}Screen : ${n}ViewContract, ComposeRenderable {
-    override var listener: ${n}PresentableListener? = null
+    override var actions: ActionListener<${n}ViewAction>? = null
     private var state: ${n}ViewState by mutableStateOf(${n}ViewState())
 
     override fun render(state: ${n}ViewState) {
@@ -292,7 +273,7 @@ class ${n}Screen : ${n}ViewContract, ComposeRenderable {
     }
 
     @Composable
-    override fun Content() = ${n}View(title = state.title, onClose = { listener?.didTapClose() })
+    override fun Content() = ${n}View(title = state.title, onClose = { actions?.onAction(${n}ViewAction.CloseTapped) })
 }
 
 /** ${n} 화면의 순수 뷰. 값과 콜백만 받는다. 더 커지면 별도 파일로 옮긴다. */

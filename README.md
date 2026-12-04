@@ -55,10 +55,10 @@ Android 타깃은 SDK 경로(`local.properties`의 `sdk.dir` 또는 `ANDROID_HOM
 
 ```bash
 ./gradlew newRib -Pname=Profile -Ppackage=com.example.profile -PkotlinDir=shared/src/commonMain/kotlin \
-  -PswiftDir=ios/Sources -PswiftModule=Shared -PcomposeDir=android/src/main/kotlin -PcomposePackage=com.example.android
+  -PswiftDir=ios/Sources -PcomposeDir=android/src/main/kotlin -PcomposePackage=com.example.android
 ```
 
-공유 코드 RIB, 테스트, SwiftUI·Compose 화면 뼈대를 만듭니다. 이미 있는 파일은 덮어쓰지 않습니다. Claude Code에서는 `create-rib` 스킬이 이 태스크를 호출한 뒤 내용을 채웁니다.
+공유 코드 RIB(상태·액션·뷰 계약, ADR-0027), 테스트, Compose 화면, 순수 SwiftUI 뷰를 만듭니다. iOS 채널 앱에 넣을 연결 코드는 태스크가 출력합니다. 이미 있는 파일은 덮어쓰지 않습니다. Claude Code에서는 `create-rib` 스킬이 이 태스크를 호출한 뒤 내용을 채웁니다.
 
 완성된 예시는 [SampleRibs.kt](ribs-core/src/commonTest/kotlin/com/carti/ribs/sample/SampleRibs.kt)와 `samples/login-shared`에 있습니다.
 
