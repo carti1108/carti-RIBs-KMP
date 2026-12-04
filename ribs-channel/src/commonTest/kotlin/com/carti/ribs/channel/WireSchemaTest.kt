@@ -67,6 +67,27 @@ class WireSchemaTest {
     }
 
     @Test
+    fun sealedValueWithOnlyObjectCasesIsAnError() {
+        val error = assertFailsWith<IllegalArgumentException> {
+            WireSchema.build(listOf(WireSchema.Feature("Light", LightState.serializer().descriptor, NoAction.serializer().descriptor)))
+        }
+
+        assertEquals(
+            "sealed type 'Switch' has no case with fields: its wire is a kind object, which the schema cannot tell from a name enum. Use enum class",
+            error.message,
+        )
+    }
+
+    @Test
+    fun sealedShellErrorWithOnlyObjectCasesIsAllowed() {
+        val load = ShellMethod("load", CountArgs.serializer(), Long.serializer(), SwitchError.serializer())
+
+        val schema = WireSchema.build(emptyList(), listOf(ShellCapability("Store", listOf(load))))
+
+        assertEquals("SwitchError", schema.getValue("types").jsonArray.single().jsonObject.getValue("name").jsonPrimitive.content)
+    }
+
+    @Test
     fun duplicateSlotNameIsAnError() {
         val error = assertFailsWith<IllegalArgumentException> {
             WireSchema.Feature("Dup", MoneyState.serializer().descriptor, NoAction.serializer().descriptor, slots = listOf("main", "main"))
@@ -158,6 +179,24 @@ class WireSchemaTest {
 
     @Serializable
     private data class EmptyState(val flag: Boolean)
+
+    @Serializable
+    private sealed interface Switch {
+        @Serializable
+        data object On : Switch
+
+        @Serializable
+        data object Off : Switch
+    }
+
+    @Serializable
+    private data class LightState(val switch: Switch)
+
+    @Serializable
+    private sealed interface SwitchError {
+        @Serializable
+        data object Denied : SwitchError
+    }
 
     @Serializable
     private sealed interface NoAction {

@@ -51,11 +51,12 @@ public object WireSchema {
     /**
      * [shellCapabilities]는 코어가 채널로 부르는 셸 기능이다(ADR-0023). 없으면 `shellCapabilities` 필드를 뺀다.
      * 계약이 wire 규칙으로 나타낼 수 없으면(지원하지 않는 타입, 이름 충돌, `kind` 필드) [IllegalArgumentException].
+     * 모든 case에 필드가 없는 sealed는 셸 기능 오류 타입으로만 쓸 수 있다. 값 자리에서는 이름 enum과 구별되지 않아 `enum class`를 쓴다.
      */
     public fun build(features: List<Feature>, shellCapabilities: List<ShellCapability> = emptyList()): JsonObject {
         val duplicates = shellCapabilities.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys
         require(duplicates.isEmpty()) { "duplicate shell capabilities: $duplicates" }
-        val types = SchemaTypes()
+        val types = SchemaTypes(errorTypes = shellCapabilities.flatMap { it.methods }.map { it.errors.descriptor }.toSet())
         val builtFeatures = features.map(types::feature)
         val builtCapabilities = shellCapabilities.map(types::shellCapability)
         return buildJsonObject {
@@ -68,7 +69,7 @@ public object WireSchema {
 }
 
 @OptIn(ExperimentalSerializationApi::class)
-private class SchemaTypes {
+private class SchemaTypes(private val errorTypes: Set<SerialDescriptor>) {
     private val seen = mutableMapOf<String, SerialDescriptor>()
     private val definitions = linkedMapOf<String, JsonObject>()
 
@@ -154,6 +155,9 @@ private class SchemaTypes {
     private fun definition(name: String, descriptor: SerialDescriptor): JsonObject = when (descriptor.kind) {
         SerialKind.ENUM -> enumDefinition(name, descriptor)
         PolymorphicKind.SEALED -> buildJsonObject {
+            require(descriptor in errorTypes || hasCaseWithFields(descriptor)) {
+                "sealed type '$name' has no case with fields: its wire is a kind object, which the schema cannot tell from a name enum. Use enum class"
+            }
             put("name", name)
             put("kind", "enum")
             put("rawType", JsonNull)
@@ -165,6 +169,9 @@ private class SchemaTypes {
             put("fields", fields(descriptor))
         }
     }
+
+    private fun hasCaseWithFields(sealed: SerialDescriptor): Boolean =
+        sealed.getElementDescriptor(1).elementDescriptors.any { it.elementsCount > 0 }
 
     private fun enumDefinition(name: String, descriptor: SerialDescriptor): JsonObject {
         val indices = 0 until descriptor.elementsCount
