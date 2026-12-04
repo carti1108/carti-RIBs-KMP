@@ -39,7 +39,7 @@ sealed interface RootViewAction {
 @Suppress("EnumEntryName")
 enum class RootSlot { main, overlay }
 
-/** 루트 뷰 계약(ADR-0027). 피처 데모(LoginDemoApp)도 같은 계약을 쓴다. */
+/** 루트 뷰 계약(ADR-0027). */
 typealias RootViewContract = SlotView<RootViewState, RootViewAction, RootSlot>
 
 /**
