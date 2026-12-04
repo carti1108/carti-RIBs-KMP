@@ -15,7 +15,7 @@ class LoginApp(dependency: RootDependency, initialTodos: List<Todo>) {
     constructor(dependency: RootDependency) : this(dependency, TodoStore.SAMPLE_TODOS)
 
     /** [savedState]는 이전 실행에서 [saveState]가 돌려준 문자열이다. 없으면 처음부터 시작한다. */
-    fun start(host: ViewHost<RootViewControllable>, savedState: String? = null) {
+    fun start(host: ViewHost<RootViewContract>, savedState: String? = null) {
         router.launch(host, savedState?.let(RibState::decodeFromString))
     }
 

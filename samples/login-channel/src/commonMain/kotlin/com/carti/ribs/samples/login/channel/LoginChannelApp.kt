@@ -1,17 +1,29 @@
 package com.carti.ribs.samples.login.channel
 
 import com.carti.ribs.channel.ChannelViewHost
+import com.carti.ribs.channel.SlotChannelView
+import com.carti.ribs.channel.StateChannelView
 import com.carti.ribs.channel.WireChannel
 import com.carti.ribs.samples.login.AuthService
 import com.carti.ribs.samples.login.DelayedAuthService
+import com.carti.ribs.samples.login.LoggedInViewAction
 import com.carti.ribs.samples.login.LoggedInViewContract
+import com.carti.ribs.samples.login.LoggedInViewState
+import com.carti.ribs.samples.login.LoggedOutViewAction
 import com.carti.ribs.samples.login.LoggedOutViewContract
+import com.carti.ribs.samples.login.LoggedOutViewState
 import com.carti.ribs.samples.login.LoginApp
 import com.carti.ribs.samples.login.RootDependency
-import com.carti.ribs.samples.login.RootViewControllable
+import com.carti.ribs.samples.login.RootViewAction
+import com.carti.ribs.samples.login.RootViewContract
+import com.carti.ribs.samples.login.RootViewState
 import com.carti.ribs.samples.login.Todo
+import com.carti.ribs.samples.login.TodoDetailViewAction
 import com.carti.ribs.samples.login.TodoDetailViewContract
+import com.carti.ribs.samples.login.TodoDetailViewState
+import com.carti.ribs.samples.login.TodoListViewAction
 import com.carti.ribs.samples.login.TodoListViewContract
+import com.carti.ribs.samples.login.TodoListViewState
 import com.carti.ribs.samples.login.TodoStore
 
 /**
@@ -24,7 +36,7 @@ import com.carti.ribs.samples.login.TodoStore
 class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: List<Todo>, onMessage: (String) -> Unit) {
     private val channel = WireChannel(onMessage)
     private val app: LoginApp =
-        LoginApp(ChannelRootDependency(channel, DelayedAuthService(authDelayMillis)) { handleBackPress() }, initialTodos)
+        LoginApp(ChannelRootDependency(channel, DelayedAuthService(authDelayMillis)), initialTodos)
 
     constructor(authDelayMillis: Long = DEFAULT_AUTH_DELAY_MILLIS, onMessage: (String) -> Unit) :
         this(authDelayMillis, TodoStore.SAMPLE_TODOS, onMessage)
@@ -54,8 +66,6 @@ class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: L
         app.stop()
     }
 
-    private fun handleBackPress(): Boolean = app.handleBackPress()
-
     companion object {
         /** 샘플 로그인 지연. 이름이 `fail`이면 실패한다. */
         const val DEFAULT_AUTH_DELAY_MILLIS: Long = 800
@@ -67,18 +77,23 @@ class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: L
     }
 }
 
+/** 모든 뷰를 범용 채널 뷰로 만든다(ADR-0027). 화면별 클래스가 없다. */
 private class ChannelRootDependency(
     private val channel: WireChannel,
     override val authService: AuthService,
-    private val onBackPressed: () -> Boolean,
 ) : RootDependency {
-    override fun makeRootView(): RootViewControllable = RootChannelView(channel, onBackPressed)
+    override fun makeRootView(): RootViewContract =
+        SlotChannelView(channel, "Root", RootViewState.serializer(), RootViewAction.serializer())
 
-    override fun makeLoggedOutView(): LoggedOutViewContract = LoggedOutChannelView(channel)
+    override fun makeLoggedOutView(): LoggedOutViewContract =
+        StateChannelView(channel, "LoggedOut", LoggedOutViewState.serializer(), LoggedOutViewAction.serializer())
 
-    override fun makeLoggedInView(): LoggedInViewContract = LoggedInChannelView(channel)
+    override fun makeLoggedInView(): LoggedInViewContract =
+        SlotChannelView(channel, "LoggedIn", LoggedInViewState.serializer(), LoggedInViewAction.serializer())
 
-    override fun makeTodoListView(): TodoListViewContract = TodoListChannelView(channel)
+    override fun makeTodoListView(): TodoListViewContract =
+        StateChannelView(channel, "TodoList", TodoListViewState.serializer(), TodoListViewAction.serializer())
 
-    override fun makeTodoDetailView(): TodoDetailViewContract = TodoDetailChannelView(channel)
+    override fun makeTodoDetailView(): TodoDetailViewContract =
+        StateChannelView(channel, "TodoDetail", TodoDetailViewState.serializer(), TodoDetailViewAction.serializer())
 }

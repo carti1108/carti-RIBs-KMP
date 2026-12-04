@@ -1,17 +1,32 @@
 package com.carti.ribs.samples.login
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.Component
 import com.carti.ribs.Dependency
-import com.carti.ribs.Interactor
 import com.carti.ribs.LaunchRouter
-import com.carti.ribs.ViewControllable
+import com.carti.ribs.PresentableInteractor
+import com.carti.ribs.SlotView
+import kotlinx.serialization.Serializable
 
-/** 루트 뷰 계약. 자식 RIB 화면 하나를 보여 준다. 플랫폼이 구현한다(ADR-0006). */
-interface RootViewControllable : ViewControllable {
-    fun showScreen(screen: ViewControllable)
-    fun hideScreen(screen: ViewControllable)
+/** 루트 화면 상태. 로그인한 사용자 이름이고, 로그인 전이면 `null`이다. */
+@Serializable
+data class RootViewState(val userName: String?)
+
+/** 뷰 → 공유 코드: 사용자 입력(ADR-0027). */
+@Serializable
+sealed interface RootViewAction {
+    /** 시스템 뒤로 가기. 트리가 처리하지 않으면 아무 일도 없다. */
+    @Serializable
+    data object BackPressed : RootViewAction
 }
+
+/** 자식 RIB 화면 하나를 두는 자리. */
+@Suppress("EnumEntryName")
+enum class RootSlot { content }
+
+/** 루트 뷰 계약(ADR-0027). 플랫폼 뷰나 채널 뷰가 구현한다. */
+typealias RootViewContract = SlotView<RootViewState, RootViewAction, RootSlot>
 
 /**
  * 앱 최상단 의존성. 플랫폼이 구현한다(RIBs-iOS의 `AppComponent` 자리).
@@ -20,7 +35,7 @@ interface RootViewControllable : ViewControllable {
  */
 interface RootDependency : Dependency {
     val authService: AuthService
-    fun makeRootView(): RootViewControllable
+    fun makeRootView(): RootViewContract
     fun makeLoggedOutView(): LoggedOutViewContract
     fun makeLoggedInView(): LoggedInViewContract
     fun makeTodoListView(): TodoListViewContract
@@ -39,9 +54,10 @@ class RootComponent(dependency: RootDependency, override val initialTodos: List<
 class RootBuilder(dependency: RootDependency, private val initialTodos: List<Todo>) : Builder<RootDependency>(dependency) {
     fun build(): RootRouter {
         val component = RootComponent(dependency, initialTodos)
+        val view = dependency.makeRootView()
         return RootRouter(
-            interactor = RootInteractor(),
-            view = dependency.makeRootView(),
+            interactor = RootInteractor(view),
+            view = view,
             loggedOutBuilder = LoggedOutBuilder(component),
             loggedInBuilder = LoggedInBuilder(component),
         )
@@ -49,12 +65,15 @@ class RootBuilder(dependency: RootDependency, private val initialTodos: List<Tod
 }
 
 /** 저장 상태: 로그인한 사용자 이름. 되살릴 때 이름이 있으면 로그인 화면을 건너뛴다. */
-class RootInteractor : Interactor(), LoggedOutListener, LoggedInListener {
+class RootInteractor(presenter: RootViewContract) :
+    PresentableInteractor<RootViewContract>(presenter), LoggedOutListener, LoggedInListener {
     /** Router가 만들어질 때 자신을 넣는다(RIBs-iOS 템플릿과 같음). */
     var router: RootRouter? = null
     private var userName: String? = null
 
     override fun didBecomeActive() {
+        presenter.actions = ActionListener(::handle)
+        presenter.render(RootViewState(userName = null))
         val restoredUser = savedInstanceState?.get(KEY_USER_NAME) as? String
         if (restoredUser != null) didLogin(restoredUser) else router?.routeToLoggedOut()
     }
@@ -63,14 +82,26 @@ class RootInteractor : Interactor(), LoggedOutListener, LoggedInListener {
         outState[KEY_USER_NAME] = userName
     }
 
+    override fun willResignActive() {
+        presenter.actions = null
+    }
+
+    private fun handle(action: RootViewAction) {
+        when (action) {
+            RootViewAction.BackPressed -> router?.handleBackPress()
+        }
+    }
+
     override fun didLogin(userName: String) {
         this.userName = userName
+        presenter.render(RootViewState(userName))
         router?.routeAwayFromLoggedOut()
         router?.routeToLoggedIn(userName)
     }
 
     override fun didRequestLogout() {
         userName = null
+        presenter.render(RootViewState(userName = null))
         router?.routeAwayFromLoggedIn()
         router?.routeToLoggedOut()
     }
@@ -82,10 +113,10 @@ class RootInteractor : Interactor(), LoggedOutListener, LoggedInListener {
 
 class RootRouter(
     interactor: RootInteractor,
-    view: RootViewControllable,
+    view: RootViewContract,
     private val loggedOutBuilder: LoggedOutBuilder,
     private val loggedInBuilder: LoggedInBuilder,
-) : LaunchRouter<RootInteractor, RootViewControllable>(interactor, view) {
+) : LaunchRouter<RootInteractor, RootViewContract>(interactor, view) {
     private var loggedOut: LoggedOutRouter? = null
     private var loggedIn: LoggedInRouter? = null
 
@@ -100,14 +131,14 @@ class RootRouter(
         if (loggedOut != null) return
         val child = loggedOutBuilder.build(interactor)
         attachChild(child)
-        viewController.showScreen(child.viewController)
+        viewController.show(child.viewControllable, RootSlot.content)
         loggedOut = child
     }
 
     fun routeAwayFromLoggedOut() {
         val child = loggedOut ?: return
         detachChild(child)
-        viewController.hideScreen(child.viewController)
+        viewController.hide(child.viewControllable)
         loggedOut = null
     }
 
@@ -115,14 +146,14 @@ class RootRouter(
         if (loggedIn != null) return
         val child = loggedInBuilder.build(interactor, userName)
         attachChild(child)
-        viewController.showScreen(child.viewController)
+        viewController.show(child.viewControllable, RootSlot.content)
         loggedIn = child
     }
 
     fun routeAwayFromLoggedIn() {
         val child = loggedIn ?: return
         detachChild(child)
-        viewController.hideScreen(child.viewController)
+        viewController.hide(child.viewControllable)
         loggedIn = null
     }
 }

@@ -4,24 +4,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.carti.ribs.ActionListener
 import com.carti.ribs.ViewControllable
 import com.carti.ribs.compose.ComposeRenderable
 import com.carti.ribs.compose.ComposeScreenSlot
 import com.carti.ribs.compose.RibSlot
-import com.carti.ribs.samples.login.LoggedInViewContract
-import com.carti.ribs.samples.login.LoggedInPresentableListener
-import com.carti.ribs.samples.login.LoggedInViewState
-import com.carti.ribs.samples.login.LoggedOutViewContract
-import com.carti.ribs.samples.login.LoggedOutPresentableListener
-import com.carti.ribs.samples.login.LoggedOutViewState
 import com.carti.ribs.samples.login.AuthService
+import com.carti.ribs.samples.login.LoggedInSlot
+import com.carti.ribs.samples.login.LoggedInViewAction
+import com.carti.ribs.samples.login.LoggedInViewContract
+import com.carti.ribs.samples.login.LoggedInViewState
+import com.carti.ribs.samples.login.LoggedOutViewAction
+import com.carti.ribs.samples.login.LoggedOutViewContract
+import com.carti.ribs.samples.login.LoggedOutViewState
 import com.carti.ribs.samples.login.RootDependency
-import com.carti.ribs.samples.login.RootViewControllable
-import com.carti.ribs.samples.login.Todo
+import com.carti.ribs.samples.login.RootSlot
+import com.carti.ribs.samples.login.RootViewAction
+import com.carti.ribs.samples.login.RootViewContract
+import com.carti.ribs.samples.login.RootViewState
+import com.carti.ribs.samples.login.TodoDetailViewAction
 import com.carti.ribs.samples.login.TodoDetailViewContract
-import com.carti.ribs.samples.login.TodoDetailPresentableListener
+import com.carti.ribs.samples.login.TodoDetailViewState
+import com.carti.ribs.samples.login.TodoListViewAction
 import com.carti.ribs.samples.login.TodoListViewContract
-import com.carti.ribs.samples.login.TodoListPresentableListener
+import com.carti.ribs.samples.login.TodoListViewState
 
 /** 테스트와 화면이 같이 쓰는 태그. iOS 샘플의 accessibilityIdentifier와 이름을 맞췄다. */
 object Tags {
@@ -40,31 +46,33 @@ object Tags {
 
 /** 앱 최상단 의존성. 공유 코드가 RIB마다 요청하는 뷰를 Compose 구현으로 만든다. */
 class AppComponent(override val authService: AuthService) : RootDependency {
-    override fun makeRootView(): RootViewControllable = RootScreen()
+    override fun makeRootView(): RootViewContract = RootScreen()
     override fun makeLoggedOutView(): LoggedOutViewContract = LoggedOutScreen()
     override fun makeLoggedInView(): LoggedInViewContract = LoggedInScreen()
     override fun makeTodoListView(): TodoListViewContract = TodoListScreen()
     override fun makeTodoDetailView(): TodoDetailViewContract = TodoDetailScreen()
 }
 
-/** 루트 RIB의 뷰. 자식 RIB 화면 하나를 보여 준다. */
-class RootScreen : RootViewControllable, ComposeRenderable {
-    private val slot = ComposeScreenSlot()
+// 뷰 계약은 "상태 하나 + 액션"이다(ADR-0027). 어댑터는 상태를 Compose 상태로 들고, 입력을 액션으로 보낸다.
 
-    override fun showScreen(screen: ViewControllable) = slot.show(screen)
+/** 루트 RIB의 뷰. `content` 슬롯의 자식 화면 하나를 보여 준다. 시스템 뒤로 가기는 액티비티가 앱에 바로 넘긴다. */
+class RootScreen : RootViewContract, ComposeRenderable {
+    override var actions: ActionListener<RootViewAction>? = null
+    private val content = ComposeScreenSlot()
 
-    override fun hideScreen(screen: ViewControllable) = slot.hide(screen)
+    override fun render(state: RootViewState) = Unit
+
+    override fun show(child: ViewControllable, slot: RootSlot) = content.show(child)
+
+    override fun hide(child: ViewControllable) = content.hide(child)
 
     @Composable
-    override fun Content() = RibSlot(slot)
+    override fun Content() = RibSlot(content)
 }
 
-/**
- * 로그아웃 상태 RIB의 어댑터. 상태는 공유 코드가 `render`로 한 번에 넘기고, 입력은 `listener`로 돌려준다.
- * GC 환경이라 iOS처럼 listener를 약한 참조로 둘 필요가 없다.
- */
+/** 로그아웃 상태 RIB의 어댑터. GC 환경이라 iOS처럼 actions를 약한 참조로 둘 필요가 없다. */
 class LoggedOutScreen : LoggedOutViewContract, ComposeRenderable {
-    override var listener: LoggedOutPresentableListener? = null
+    override var actions: ActionListener<LoggedOutViewAction>? = null
     private var state: LoggedOutViewState by mutableStateOf(LoggedOutViewState())
 
     override fun render(state: LoggedOutViewState) {
@@ -72,61 +80,67 @@ class LoggedOutScreen : LoggedOutViewContract, ComposeRenderable {
     }
 
     @Composable
-    override fun Content() =
-        LoggedOutView(errorMessage = state.errorMessage, isLoading = state.isLoading) { listener?.didTapLogin(it) }
+    override fun Content() = LoggedOutView(errorMessage = state.errorMessage, isLoading = state.isLoading) {
+        actions?.onAction(LoggedOutViewAction.LoginTapped(it))
+    }
 }
 
-/** 로그인 상태 RIB의 어댑터. 자식 RIB 화면(목록·상세) 슬롯을 [LoggedInView]의 child로 넘긴다. */
+/** 로그인 상태 RIB의 어댑터. 상세가 열려 있으면 목록 대신 상세를 [LoggedInView]의 child로 그린다. */
 class LoggedInScreen : LoggedInViewContract, ComposeRenderable {
-    override var listener: LoggedInPresentableListener? = null
+    override var actions: ActionListener<LoggedInViewAction>? = null
     private var state: LoggedInViewState by mutableStateOf(LoggedInViewState(userName = "", sessionSeconds = 0))
-    private val slot = ComposeScreenSlot()
+    private val list = ComposeScreenSlot()
+    private val detail = ComposeScreenSlot()
 
     override fun render(state: LoggedInViewState) {
         this.state = state
     }
 
-    override fun showScreen(screen: ViewControllable) = slot.show(screen)
+    override fun show(child: ViewControllable, slot: LoggedInSlot) = when (slot) {
+        LoggedInSlot.list -> list.show(child)
+        LoggedInSlot.detail -> detail.show(child)
+    }
 
-    override fun hideScreen(screen: ViewControllable) = slot.hide(screen)
+    override fun hide(child: ViewControllable) {
+        list.hide(child)
+        detail.hide(child)
+    }
 
     @Composable
     override fun Content() = LoggedInView(
         userName = state.userName,
         sessionSeconds = state.sessionSeconds,
-        onLogout = { listener?.didTapLogout() },
-    ) { RibSlot(slot) }
+        onLogout = { actions?.onAction(LoggedInViewAction.LogoutTapped) },
+    ) { RibSlot(if (detail.current != null) detail else list) }
 }
 
 /** 할 일 목록 RIB의 어댑터. 공유 `Todo`를 [TodoRow]로 바꿔 넘긴다. */
 class TodoListScreen : TodoListViewContract, ComposeRenderable {
-    override var listener: TodoListPresentableListener? = null
+    override var actions: ActionListener<TodoListViewAction>? = null
     private var rows: List<TodoRow> by mutableStateOf(emptyList())
 
-    override fun showTodos(todos: List<Todo>) {
-        rows = todos.map { TodoRow(it.id, it.title, it.isDone) }
+    override fun render(state: TodoListViewState) {
+        rows = state.todos.map { TodoRow(it.id, it.title, it.isDone) }
     }
 
     @Composable
-    override fun Content() = TodoListView(rows) { listener?.didTapTodo(it) }
+    override fun Content() = TodoListView(rows) { actions?.onAction(TodoListViewAction.TodoTapped(it)) }
 }
 
 /** 할 일 상세 RIB의 어댑터. 화면 안 뒤로 버튼과 시스템 뒤로 가기가 같은 결과(상세 닫기)를 낸다. */
 class TodoDetailScreen : TodoDetailViewContract, ComposeRenderable {
-    override var listener: TodoDetailPresentableListener? = null
-    private var title: String by mutableStateOf("")
-    private var isDone: Boolean by mutableStateOf(false)
+    override var actions: ActionListener<TodoDetailViewAction>? = null
+    private var state: TodoDetailViewState by mutableStateOf(TodoDetailViewState(title = "", isDone = false))
 
-    override fun showTodo(title: String, isDone: Boolean) {
-        this.title = title
-        this.isDone = isDone
+    override fun render(state: TodoDetailViewState) {
+        this.state = state
     }
 
     @Composable
     override fun Content() = TodoDetailView(
-        title = title,
-        isDone = isDone,
-        onBack = { listener?.didTapBack() },
-        onToggleDone = { listener?.didTapToggleDone() },
+        title = state.title,
+        isDone = state.isDone,
+        onBack = { actions?.onAction(TodoDetailViewAction.BackTapped) },
+        onToggleDone = { actions?.onAction(TodoDetailViewAction.ToggleDoneTapped) },
     )
 }

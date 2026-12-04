@@ -1,6 +1,6 @@
 # Android 샘플 (Compose)
 
-iOS 샘플과 같은 `login-shared` 트리와 뷰 계약을 Compose로 구현한 앱입니다. 시나리오 목록은 [iOS 샘플 README](../ios-login/README.md#샘플-시나리오)에 있습니다.
+iOS 샘플과 같은 `login-shared` 트리와 뷰 계약을 Compose로 구현한 앱입니다. 시나리오 목록은 [iOS 샘플 README](../ios-login-channel/README.md#샘플-시나리오)에 있습니다.
 
 - `ribs-compose` 모듈의 `ComposeRenderable`·`ComposeScreenSlot`·`RibSlot`: iOS의 `SwiftUIRenderable`·`RIBScreenSlot`·`RIBSlotView`에 해당
 - `RibBackPressedCallback`: 시스템 뒤로 가기를 루트 `Router.handleBackPress()`로 보내고, 트리가 처리하지 않으면 시스템 기본 동작을 따른다

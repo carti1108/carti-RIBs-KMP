@@ -1,6 +1,6 @@
 # 웹 샘플 (React)
 
-같은 `login-shared` 트리를 React로 그리는 샘플입니다. 구조는 ADR-0009를 따릅니다. iOS·Android와 달리 뷰 계약은 Kotlin(`jsMain`)이 구현하고, React는 화면 상태를 구독하고 함수를 부르기만 합니다. 시나리오 목록은 [iOS 샘플 README](../ios-login/README.md#샘플-시나리오)에 있습니다.
+같은 `login-shared` 트리를 React로 그리는 샘플입니다. 구조는 ADR-0009를 따릅니다. iOS·Android와 달리 뷰 계약은 Kotlin(`jsMain`)이 구현하고, React는 화면 상태를 구독하고 함수를 부르기만 합니다. 시나리오 목록은 [iOS 샘플 README](../ios-login-channel/README.md#샘플-시나리오)에 있습니다.
 
 | 위치 | 역할 |
 |---|---|

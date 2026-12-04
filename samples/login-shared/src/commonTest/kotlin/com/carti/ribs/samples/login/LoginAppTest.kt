@@ -1,5 +1,6 @@
 package com.carti.ribs.samples.login
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.RibCoroutinesConfig
 import com.carti.ribs.RibDispatchersProvider
 import com.carti.ribs.ViewControllable
@@ -58,7 +59,7 @@ class LoginAppTest {
     fun blankNameShowsErrorWithoutCallingService() = appTest {
         app.start(host)
 
-        loggedOut().listener?.didTapLogin("   ")
+        loggedOut().actions?.onAction(LoggedOutViewAction.LoginTapped("   "))
         runCurrent()
 
         assertEquals(LoggedOutInteractor.EMPTY_NAME_ERROR, loggedOut().error)
@@ -69,7 +70,7 @@ class LoginAppTest {
     fun loginShowsLoadingUntilServiceResponds() = appTest {
         app.start(host)
 
-        loggedOut().listener?.didTapLogin("  carti ")
+        loggedOut().actions?.onAction(LoggedOutViewAction.LoginTapped("  carti "))
         runCurrent()
 
         assertEquals(listOf("carti"), auth.requests)
@@ -107,7 +108,7 @@ class LoginAppTest {
         app.start(host)
         login("carti")
 
-        loggedOut().listener?.didTapLogin("other")
+        loggedOut().actions?.onAction(LoggedOutViewAction.LoginTapped("other"))
         runCurrent()
 
         assertEquals(listOf("carti"), auth.requests)
@@ -132,12 +133,12 @@ class LoginAppTest {
         auth.respond(AuthResult.Success("carti"))
         runCurrent()
 
-        factory.loggedIn.last().listener?.didTapLogout()
+        factory.loggedIn.last().actions?.onAction(LoggedInViewAction.LogoutTapped)
 
         assertEquals(2, factory.loggedOut.size)
         assertSame(loggedOut(), factory.root.screen)
         assertFalse(loggedOut().isLoading)
-        assertNull(factory.loggedIn.last().listener)
+        assertNull(factory.loggedIn.last().actions)
     }
 
     @Test
@@ -163,13 +164,13 @@ class LoginAppTest {
     fun selectingTodoPushesDetailAndBackPopsIt() = appTest {
         startLoggedIn()
 
-        factory.todoLists.last().listener?.didTapTodo(2)
+        factory.todoLists.last().actions?.onAction(TodoListViewAction.TodoTapped(2))
         assertSame(factory.todoDetails.last(), factory.loggedIn.last().screen)
         assertEquals("RIB 문서 읽기", factory.todoDetails.last().title)
 
         assertTrue(app.handleBackPress())
         assertSame(factory.todoLists.last(), factory.loggedIn.last().screen)
-        assertNull(factory.todoDetails.last().listener)
+        assertNull(factory.todoDetails.last().actions)
 
         assertFalse(app.handleBackPress())
     }
@@ -184,10 +185,10 @@ class LoginAppTest {
     @Test
     fun togglingDoneInDetailUpdatesListThroughSharedStore() = appTest {
         startLoggedIn()
-        factory.todoLists.last().listener?.didTapTodo(1)
+        factory.todoLists.last().actions?.onAction(TodoListViewAction.TodoTapped(1))
 
-        factory.todoDetails.last().listener?.didTapToggleDone()
-        factory.todoDetails.last().listener?.didTapBack()
+        factory.todoDetails.last().actions?.onAction(TodoDetailViewAction.ToggleDoneTapped)
+        factory.todoDetails.last().actions?.onAction(TodoDetailViewAction.BackTapped)
         runCurrent()
 
         assertEquals(true, factory.todoDetails.last().isDone)
@@ -204,7 +205,7 @@ class LoginAppTest {
         advanceTimeBy(2_500)
         assertEquals(2, view.sessionSeconds)
 
-        view.listener?.didTapLogout()
+        view.actions?.onAction(LoggedInViewAction.LogoutTapped)
         advanceTimeBy(5_000)
         assertEquals(2, view.sessionSeconds)
     }
@@ -212,8 +213,8 @@ class LoginAppTest {
     @Test
     fun savedStateRestoresUserOpenDetailAndDoneTodos() = appTest {
         startLoggedIn()
-        factory.todoLists.last().listener?.didTapTodo(3)
-        factory.todoDetails.last().listener?.didTapToggleDone()
+        factory.todoLists.last().actions?.onAction(TodoListViewAction.TodoTapped(3))
+        factory.todoDetails.last().actions?.onAction(TodoDetailViewAction.ToggleDoneTapped)
         val saved = app.saveState()
         app.stop()
 
@@ -250,7 +251,7 @@ class LoginAppTest {
     }
 
     private fun TestScope.login(name: String) {
-        loggedOut().listener?.didTapLogin(name)
+        loggedOut().actions?.onAction(LoggedOutViewAction.LoginTapped(name))
         runCurrent()
     }
 
@@ -289,42 +290,47 @@ private class FakeAuthService : AuthService {
     }
 }
 
-private class FakeRootView : RootViewControllable {
+private class FakeRootView : RootViewContract {
+    override var actions: ActionListener<RootViewAction>? = null
+    var state: RootViewState? = null
     var screen: ViewControllable? = null
-    override fun showScreen(screen: ViewControllable) { this.screen = screen }
-    override fun hideScreen(screen: ViewControllable) { if (this.screen === screen) this.screen = null }
+    override fun render(state: RootViewState) { this.state = state }
+    override fun show(child: ViewControllable, slot: RootSlot) { screen = child }
+    override fun hide(child: ViewControllable) { if (screen === child) screen = null }
 }
 
 private class FakeLoggedOutView : LoggedOutViewContract {
-    override var listener: LoggedOutPresentableListener? = null
+    override var actions: ActionListener<LoggedOutViewAction>? = null
     var state: LoggedOutViewState = LoggedOutViewState()
     val error: String? get() = state.errorMessage
     val isLoading: Boolean get() = state.isLoading
     override fun render(state: LoggedOutViewState) { this.state = state }
 }
 
+/** 슬롯 두 개를 기억하고, 상세가 열려 있으면 상세를 보인다(플랫폼 뷰와 같은 모습). */
 private class FakeLoggedInView : LoggedInViewContract {
-    override var listener: LoggedInPresentableListener? = null
+    override var actions: ActionListener<LoggedInViewAction>? = null
     var state: LoggedInViewState? = null
     val userName: String? get() = state?.userName
     val sessionSeconds: Int? get() = state?.sessionSeconds
-    var screen: ViewControllable? = null
+    private val slots = mutableMapOf<LoggedInSlot, ViewControllable>()
+    val screen: ViewControllable? get() = slots[LoggedInSlot.detail] ?: slots[LoggedInSlot.list]
     override fun render(state: LoggedInViewState) { this.state = state }
-    override fun showScreen(screen: ViewControllable) { this.screen = screen }
-    override fun hideScreen(screen: ViewControllable) { if (this.screen === screen) this.screen = null }
+    override fun show(child: ViewControllable, slot: LoggedInSlot) { slots[slot] = child }
+    override fun hide(child: ViewControllable) { slots.entries.removeAll { it.value === child } }
 }
 
 private class FakeTodoListView : TodoListViewContract {
-    override var listener: TodoListPresentableListener? = null
+    override var actions: ActionListener<TodoListViewAction>? = null
     var todos: List<Todo> = emptyList()
-    override fun showTodos(todos: List<Todo>) { this.todos = todos }
+    override fun render(state: TodoListViewState) { todos = state.todos }
 }
 
 private class FakeTodoDetailView : TodoDetailViewContract {
-    override var listener: TodoDetailPresentableListener? = null
+    override var actions: ActionListener<TodoDetailViewAction>? = null
     var title: String? = null
     var isDone: Boolean? = null
-    override fun showTodo(title: String, isDone: Boolean) { this.title = title; this.isDone = isDone }
+    override fun render(state: TodoDetailViewState) { title = state.title; isDone = state.isDone }
 }
 
 private class FakeAppComponent(override val authService: AuthService = FakeAuthService()) : RootDependency {
@@ -335,14 +341,14 @@ private class FakeAppComponent(override val authService: AuthService = FakeAuthS
     val todoDetails = mutableListOf<FakeTodoDetailView>()
     override fun makeTodoListView(): TodoListViewContract = FakeTodoListView().also { todoLists += it }
     override fun makeTodoDetailView(): TodoDetailViewContract = FakeTodoDetailView().also { todoDetails += it }
-    override fun makeRootView(): RootViewControllable = root
+    override fun makeRootView(): RootViewContract = root
     override fun makeLoggedOutView(): LoggedOutViewContract = FakeLoggedOutView().also { loggedOut += it }
     override fun makeLoggedInView(): LoggedInViewContract = FakeLoggedInView().also { loggedIn += it }
 }
 
-private class FakeHost : ViewHost<RootViewControllable> {
-    var shown: RootViewControllable? = null
+private class FakeHost : ViewHost<RootViewContract> {
+    var shown: RootViewContract? = null
     var hidden = false
-    override fun show(view: RootViewControllable) { shown = view }
-    override fun hide(view: RootViewControllable) { hidden = true }
+    override fun show(view: RootViewContract) { shown = view }
+    override fun hide(view: RootViewContract) { hidden = true }
 }

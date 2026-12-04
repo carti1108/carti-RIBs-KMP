@@ -15,18 +15,23 @@ public enum ChannelContract {
 
 // MARK: - Root
 public struct RootViewState: Hashable, Sendable {
+    public var userName: String?
 
-    public init() {
+    public init(userName: String?) {
+        self.userName = userName
     }
 }
 
 extension RootViewState: WireCodable {
     public init(wire: WireValue, path: String) throws {
         let object = try Wire.decodeObject(wire, path)
+        self.userName = try Wire.decodeOptional(Wire.field(object, "userName"), path + ".userName") { v, p in try Wire.decodeString(v, p) }
     }
 
     public var wire: WireValue {
-        .object([:])
+        .object([
+            "userName": Wire.encodeOptional(userName) { Wire.encodeString($0) },
+        ])
     }
 }
 
@@ -158,9 +163,9 @@ extension LoggedInViewAction: WireCodable {
 
 // MARK: - TodoList
 public struct TodoListViewState: Hashable, Sendable {
-    public var todos: [TodoItem]
+    public var todos: [Todo]
 
-    public init(todos: [TodoItem]) {
+    public init(todos: [Todo]) {
         self.todos = todos
     }
 }
@@ -168,7 +173,7 @@ public struct TodoListViewState: Hashable, Sendable {
 extension TodoListViewState: WireCodable {
     public init(wire: WireValue, path: String) throws {
         let object = try Wire.decodeObject(wire, path)
-        self.todos = try Wire.decodeArray(Wire.field(object, "todos"), path + ".todos") { v, p in try TodoItem(wire: v, path: p) }
+        self.todos = try Wire.decodeArray(Wire.field(object, "todos"), path + ".todos") { v, p in try Todo(wire: v, path: p) }
     }
 
     public var wire: WireValue {
@@ -260,7 +265,7 @@ extension TodoDetailViewAction: WireCodable {
     }
 }
 
-public struct TodoItem: Hashable, Sendable {
+public struct Todo: Hashable, Sendable {
     public var id: Int64
     public var title: String
     public var isDone: Bool
@@ -272,7 +277,7 @@ public struct TodoItem: Hashable, Sendable {
     }
 }
 
-extension TodoItem: WireCodable {
+extension Todo: WireCodable {
     public init(wire: WireValue, path: String) throws {
         let object = try Wire.decodeObject(wire, path)
         self.id = try Wire.decodeInt64(Wire.field(object, "id"), path + ".id")

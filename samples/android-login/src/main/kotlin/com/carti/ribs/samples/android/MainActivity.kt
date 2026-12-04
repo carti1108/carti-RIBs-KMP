@@ -19,7 +19,7 @@ import com.carti.ribs.compose.RibBackPressedCallback
 import com.carti.ribs.compose.RibSlot
 import com.carti.ribs.samples.login.DelayedAuthService
 import com.carti.ribs.samples.login.LoginApp
-import com.carti.ribs.samples.login.RootViewControllable
+import com.carti.ribs.samples.login.RootViewContract
 
 /**
  * RIB 트리를 소유하고 루트 뷰를 창 슬롯에 붙이는 `ViewHost`. iOS 샘플의 `AppLauncher`에 해당한다.
@@ -28,7 +28,7 @@ import com.carti.ribs.samples.login.RootViewControllable
 class LoginViewModel(
     loginDelayMillis: Long,
     savedStateHandle: SavedStateHandle,
-) : ViewModel(), ViewHost<RootViewControllable> {
+) : ViewModel(), ViewHost<RootViewContract> {
     val windowSlot = ComposeScreenSlot()
     private val app = LoginApp(AppComponent(DelayedAuthService(loginDelayMillis)))
 
@@ -42,9 +42,9 @@ class LoginViewModel(
 
     fun handleBackPress(): Boolean = app.handleBackPress()
 
-    override fun show(view: RootViewControllable) = windowSlot.show(view)
+    override fun show(view: RootViewContract) = windowSlot.show(view)
 
-    override fun hide(view: RootViewControllable) = windowSlot.hide(view)
+    override fun hide(view: RootViewContract) = windowSlot.hide(view)
 
     override fun onCleared() {
         app.stop()

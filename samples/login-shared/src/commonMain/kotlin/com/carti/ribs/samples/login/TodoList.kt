@@ -1,28 +1,27 @@
 package com.carti.ribs.samples.login
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.Dependency
 import com.carti.ribs.PresentableInteractor
-import com.carti.ribs.Presentable
-import com.carti.ribs.ViewControllable
+import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouter
 import com.carti.ribs.checkMainThread
 import kotlinx.coroutines.launch
+import kotlinx.serialization.Serializable
 
-interface TodoListPresentableListener {
-    fun didTapTodo(id: Long)
+@Serializable
+data class TodoListViewState(val todos: List<Todo>)
+
+/** 뷰 → 공유 코드: 사용자 입력(ADR-0027). */
+@Serializable
+sealed interface TodoListViewAction {
+    @Serializable
+    data class TodoTapped(val id: Long) : TodoListViewAction
 }
 
-interface TodoListPresentable : Presentable {
-    var listener: TodoListPresentableListener?
-    fun showTodos(todos: List<Todo>)
-}
-
-/** Router → 뷰. 붙일 자식 화면이 없어 비어 있다. RIBs-iOS 템플릿의 `TodoListViewControllable`. */
-interface TodoListViewControllable : ViewControllable
-
-/** 플랫폼 뷰 하나가 구현하는 묶음. Dependency가 돌려주고, Interactor는 [TodoListPresentable]로, Router는 [TodoListViewControllable]로만 본다. */
-interface TodoListViewContract : TodoListPresentable, TodoListViewControllable
+/** 뷰 계약(ADR-0027). */
+typealias TodoListViewContract = StateView<TodoListViewState, TodoListViewAction>
 
 interface TodoListDependency : Dependency {
     val todoStore: TodoStore
@@ -42,26 +41,31 @@ class TodoListBuilder(dependency: TodoListDependency) : Builder<TodoListDependen
 
 /** 저장소의 목록을 구독해 뷰를 갱신한다. 구독은 활성 구간(메인 디스패처)에서만 돈다. */
 class TodoListInteractor(
-    presenter: TodoListPresentable,
+    presenter: TodoListViewContract,
     private val todoStore: TodoStore,
     private val listener: TodoListListener,
-) : PresentableInteractor<TodoListPresentable>(presenter), TodoListPresentableListener {
+) : PresentableInteractor<TodoListViewContract>(presenter) {
     override fun didBecomeActive() {
-        presenter.listener = this
+        presenter.actions = ActionListener(::handle)
+        presenter.render(TodoListViewState(todoStore.todos.value))
         coroutineScope.launch {
             todoStore.todos.collect { todos ->
-                checkMainThread("TodoListInteractor.showTodos")
-                presenter.showTodos(todos)
+                checkMainThread("TodoListInteractor.render")
+                presenter.render(TodoListViewState(todos))
             }
         }
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didTapTodo(id: Long) = listener.didSelectTodo(id)
+    private fun handle(action: TodoListViewAction) {
+        when (action) {
+            is TodoListViewAction.TodoTapped -> listener.didSelectTodo(action.id)
+        }
+    }
 }
 
-class TodoListRouter(interactor: TodoListInteractor, view: TodoListViewControllable) :
-    ViewableRouter<TodoListInteractor, TodoListViewControllable>(interactor, view)
+class TodoListRouter(interactor: TodoListInteractor, view: TodoListViewContract) :
+    ViewableRouter<TodoListInteractor, TodoListViewContract>(interactor, view)
