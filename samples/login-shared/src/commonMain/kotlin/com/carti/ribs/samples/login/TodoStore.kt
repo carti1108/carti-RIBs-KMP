@@ -3,7 +3,9 @@ package com.carti.ribs.samples.login
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.serialization.Serializable
 
+@Serializable
 data class Todo(val id: Long, val title: String, val isDone: Boolean)
 
 /**

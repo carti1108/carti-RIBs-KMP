@@ -9,7 +9,7 @@ import com.carti.ribs.samples.login.LoggedInViewContract
 import com.carti.ribs.samples.login.LoggedOutViewContract
 import com.carti.ribs.samples.login.LoginApp
 import com.carti.ribs.samples.login.RootDependency
-import com.carti.ribs.samples.login.RootViewControllable
+import com.carti.ribs.samples.login.RootViewContract
 import com.carti.ribs.samples.login.TodoDetailViewContract
 import com.carti.ribs.samples.login.TodoListViewContract
 import com.carti.ribs.web.ScreenSlot
@@ -25,9 +25,9 @@ class WebLoginApp(authDelayMillis: Int) {
 
     fun start() {
         app.start(
-            object : ViewHost<RootViewControllable> {
-                override fun show(view: RootViewControllable) = rootSlot.show(view as WebRootView)
-                override fun hide(view: RootViewControllable) = rootSlot.hide(view as WebRootView)
+            object : ViewHost<RootViewContract> {
+                override fun show(view: RootViewContract) = rootSlot.show(view as WebRootView)
+                override fun hide(view: RootViewContract) = rootSlot.hide(view as WebRootView)
             },
         )
     }
@@ -39,7 +39,7 @@ class WebLoginApp(authDelayMillis: Int) {
 
 /** 앱 최상단 의존성. 공유 코드가 RIB마다 요청하는 뷰를 웹 구현으로 만든다. */
 private class WebAppComponent(override val authService: AuthService) : RootDependency {
-    override fun makeRootView(): RootViewControllable = WebRootView()
+    override fun makeRootView(): RootViewContract = WebRootView()
     override fun makeLoggedOutView(): LoggedOutViewContract = WebLoggedOutView()
     override fun makeLoggedInView(): LoggedInViewContract = WebLoggedInView()
     override fun makeTodoListView(): TodoListViewContract = WebTodoListView()
