@@ -28,6 +28,8 @@ import kotlin.coroutines.resume
  *   `mount`·`unmount`는 바로 보낸다. 그 사이에 화면이 내려가면 그 `render`는 보내지 않는다. 처리 밖(코루틴 등)에서 부른 `render`는 바로 보낸다.
  * - 액션 처리가 예외로 끝나도 그때까지 모인 `render`는 보낸 뒤 예외를 다시 던진다. `render`는 상태 전체 스냅숏이라
  *   셸 화면이 코어가 마지막으로 그린 상태와 어긋나지 않게 한다.
+ * - 재진입: 셸에 보내는 중이나 액션을 처리하는 중에 [receive]로 온 액션은 형식·디코딩만 바로 검사하고(틀리면 그 자리에서 예외),
+ *   처리는 큐에 넣었다가 바깥 작업이 끝난 뒤 들어온 순서대로 한다. 그 사이 화면이 내려가면 버린다. 액션마다 모인 `render`를 보낸 뒤 다음 액션을 처리한다.
  *
  * 셸 기능 호출([call], ADR-0023):
  * - 요청마다 새 id(`r1`, `r2`…)로 `request`를 보내고 같은 id의 `response`를 기다린다. 모르는 id와 두 번째 `response`는 버린다.
@@ -45,6 +47,10 @@ public class WireChannel(private val send: (String) -> Unit) {
     private var nextId = 1
     private var pendingRenders: LinkedHashMap<String, JsonElement>? = null
 
+    /** 셸에 보내는 중이거나 액션을 처리하는 중이면 0보다 크다. 그동안 온 액션은 [pendingDeliveries]에서 기다린다. */
+    private var busyDepth = 0
+    private val pendingDeliveries = ArrayDeque<Delivery>()
+
     /** 응답을 기다리는 셸 기능 호출. 키는 요청 id다. */
     private val pendingCalls = mutableMapOf<String, CancellableContinuation<ShellResult>>()
     private var nextRequest = 1
@@ -61,7 +67,10 @@ public class WireChannel(private val send: (String) -> Unit) {
     ): ChannelScreen<S> {
         require(feature.isNotBlank()) { "feature must not be blank" }
         val screenId = (nextId++).toString()
-        val screen = ChannelScreen(this, screenId, feature, state) { onAction(Wire.decodeFromJsonElement(actions, it)) }
+        val screen = ChannelScreen(this, screenId, feature, state) { json ->
+            val action = Wire.decodeFromJsonElement(actions, json)
+            ({ onAction(action) })
+        }
         screens[screenId] = screen
         return screen
     }
@@ -78,7 +87,7 @@ public class WireChannel(private val send: (String) -> Unit) {
             throw error
         }
         when (decoded) {
-            is ChannelMessage.Action -> deliver(decoded)
+            is ChannelMessage.Action -> enqueue(decoded)
             is ChannelMessage.Response -> pendingCalls.remove(decoded.requestId)?.resume(decoded.result)
             else -> throw WireDecodingException("$.op: shell cannot send ${decoded::class.simpleName}")
         }
@@ -168,12 +177,32 @@ public class WireChannel(private val send: (String) -> Unit) {
         emit(ChannelMessage.Unmount(screenId))
     }
 
-    private fun deliver(message: ChannelMessage.Action) {
+    /** 액션 값을 지금 디코딩해 형식 오류는 바로 던지고, 처리는 큐에 넣는다. */
+    private fun enqueue(message: ChannelMessage.Action) {
         val screen = screens[message.screenId]?.takeIf { it.screenId in mounted } ?: return
-        check(pendingRenders == null) { "receive() must not be called while an action is being handled" }
+        pendingDeliveries.addLast(Delivery(message.screenId, screen.prepare(message.action)))
+        drainIfIdle()
+    }
+
+    /** 바깥 작업이 없을 때만 큐를 비운다. 처리 중에 들어온 액션은 같은 루프에서 차례로 처리한다. */
+    private fun drainIfIdle() {
+        if (busyDepth > 0) return
+        busyDepth++
+        try {
+            while (pendingDeliveries.isNotEmpty()) {
+                val delivery = pendingDeliveries.removeFirst()
+                if (delivery.screenId !in mounted || delivery.screenId !in screens) continue
+                deliver(delivery)
+            }
+        } finally {
+            busyDepth--
+        }
+    }
+
+    private fun deliver(delivery: Delivery) {
         pendingRenders = LinkedHashMap()
         try {
-            screen.handle(message.action)
+            delivery.handle()
         } finally {
             val renders = checkNotNull(pendingRenders)
             pendingRenders = null
@@ -181,7 +210,18 @@ public class WireChannel(private val send: (String) -> Unit) {
         }
     }
 
-    private fun emit(message: ChannelMessage) = send(ChannelMessage.encode(message))
+    /** 셸에 보내는 동안 셸이 [receive]를 불러도(재진입) 액션 처리는 보낸 뒤로 미룬다. */
+    private fun emit(message: ChannelMessage) {
+        busyDepth++
+        try {
+            send(ChannelMessage.encode(message))
+        } finally {
+            busyDepth--
+        }
+        drainIfIdle()
+    }
+
+    private class Delivery(val screenId: String, val handle: () -> Unit)
 }
 
 private inline fun <T> readResult(field: String, read: () -> T): T = try {
@@ -209,7 +249,7 @@ public class ChannelScreen<S> internal constructor(
     public val screenId: String,
     internal val feature: String,
     private val stateSerializer: SerializationStrategy<S>,
-    private val onAction: (JsonElement) -> Unit,
+    private val decodeAction: (JsonElement) -> () -> Unit,
 ) {
     private var placement: Placement? = null
     private var closed = false
@@ -269,7 +309,8 @@ public class ChannelScreen<S> internal constructor(
         channel.close(this)
     }
 
-    internal fun handle(action: JsonElement) = onAction(action)
+    /** 액션 값을 디코딩해 처리할 일을 돌려준다. 값이 계약에 맞지 않으면 여기서 [WireDecodingException]. */
+    internal fun prepare(action: JsonElement): () -> Unit = decodeAction(action)
 
     private fun setPlacement(placement: Placement?) {
         checkOpen()

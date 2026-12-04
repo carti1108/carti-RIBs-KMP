@@ -42,7 +42,7 @@ class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: L
     }
 
     /**
-     * 셸에서 온 메시지 하나. 액션을 처리하는 동안(셸이 [onMessage] 안에서) 부르면 안 된다.
+     * 셸에서 온 메시지 하나. [onMessage] 안에서 불러도 된다. 그때 온 액션은 진행 중인 작업이 끝난 뒤 처리한다.
      * @throws IllegalArgumentException 메시지가 wire 규칙에 맞지 않을 때.
      */
     @Throws(IllegalArgumentException::class, IllegalStateException::class)
