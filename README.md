@@ -69,7 +69,7 @@ Android 타깃은 SDK 경로(`local.properties`의 `sdk.dir` 또는 `ANDROID_HOM
 - [wire 명세(채널 메시지·값·버전)](docs/wire-format.md), [스키마 JSON](docs/schema-json.md)
 - [wire 계약 쓰기(채널 타입 표, 스키마)](docs/wire-contract.md)
 - [빌드 실측(웹 크기, 증분 빌드)](docs/building.md)
-- [인수인계(이슈 #6 진행 상태, Mac에서 할 일)](docs/handoff.md)
+- [인수인계(지금 구조, Mac에서 할 일, CI)](docs/handoff.md)
 - [ADR 목록](docs/adr/README.md)
 - [작업 규칙](AGENTS.md)
 
