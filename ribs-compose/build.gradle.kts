@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// Android Compose 어댑터. iOS의 swift/RIBsKMPSwiftUI에 해당한다(ADR-0006).
+// Android Compose 어댑터. iOS는 채널 런타임 swift/RIBsKMPChannel을 쓴다(ADR-0021).
 android {
     namespace = "com.carti.ribs.compose"
     compileSdk = 37

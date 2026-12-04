@@ -2,7 +2,7 @@ plugins {
     alias(libs.plugins.kotlin.multiplatform)
 }
 
-// 브라우저(React) 어댑터. iOS의 swift/RIBsKMPSwiftUI, Android의 ribs-compose에 해당한다(ADR-0009).
+// 브라우저(React) 어댑터. Android의 ribs-compose에 해당한다(ADR-0009). iOS는 채널 런타임 swift/RIBsKMPChannel을 쓴다.
 kotlin {
     explicitApi()
 
