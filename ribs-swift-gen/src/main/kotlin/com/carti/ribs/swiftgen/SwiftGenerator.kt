@@ -52,7 +52,109 @@ private class SwiftWriter(private val schema: Schema) {
                 }
             }
         }
+        line()
+        line("// MARK: - 셸 기능")
+        schema.capabilities.forEach { capability ->
+            line()
+            capabilityProtocol(capability)
+        }
+        line()
+        shellRouter()
         return out.toString()
+    }
+
+    /**
+     * 셸이 구현하는 셸 기능. 선언한 오류 타입을 던지면 `failure`, 그 밖의 오류는 `transport`로 간다
+     * (플랫폼 오류: 연결 실패, 입출력 실패, 시간 초과 등).
+     */
+    private fun capabilityProtocol(capability: Schema.Capability) {
+        line("/// 셸 기능 `${capability.name}`. `${capability.methods.first().errorType}` 등 선언한 오류는 `failure`, 그 밖의 오류는 `transport`로 보낸다.")
+        line("@MainActor")
+        line("public protocol ${capability.name}Shell: AnyObject {")
+        capability.methods.forEach { method ->
+            val params = method.params.joinToString(", ") { "${ident(it.name)}: ${swiftType(it.type)}" }
+            val returns = method.returnType?.let { " -> ${swiftType(it)}" }.orEmpty()
+            line("    func ${ident(method.name)}($params) async throws$returns")
+        }
+        line("}")
+    }
+
+    /** `ChannelStore.shell`에 넣는 라우터. `request`를 셸 기능 구현에 넘기고 결과를 `response`로 돌려준다. */
+    private fun shellRouter() {
+        line("/// `ChannelStore.shell`에 넣는다. 구현이 없는 셸 기능·함수, 읽을 수 없는 인자는 `transport`로 답한다.")
+        line("@MainActor")
+        line("public final class ChannelContractShell: ChannelShell {")
+        schema.capabilities.forEach { line("    public var ${property(it.name)}: (any ${it.name}Shell)?") }
+        line()
+        line("    public init() {}")
+        line()
+        line("    public func handle(capability: String, method: String, args: [String: WireValue], reply: @escaping @MainActor (ShellResult) -> Void) {")
+        line("        switch capability {")
+        schema.capabilities.forEach { capability ->
+            line("        case ${quote(capability.name)}:")
+            line("            guard let shell = ${property(capability.name)} else {")
+            line("                reply(.transport(\"no handler for shell capability '${capability.name}'\"))")
+            line("                return")
+            line("            }")
+            line("            handle${capability.name}(shell, method: method, args: args, reply: reply)")
+        }
+        line("        default:")
+        line("            reply(.transport(\"unknown shell capability '\\(capability)'\"))")
+        line("        }")
+        line("    }")
+        schema.capabilities.forEach { capability ->
+            line()
+            line("    private func handle${capability.name}(_ shell: any ${capability.name}Shell, method: String, args: [String: WireValue], reply: @escaping @MainActor (ShellResult) -> Void) {")
+            line("        switch method {")
+            capability.methods.forEach { method -> methodCase(method) }
+            line("        default:")
+            line("            reply(.transport(\"unknown method '\\(method)' of shell capability '${capability.name}'\"))")
+            line("        }")
+            line("    }")
+        }
+        line("}")
+    }
+
+    private fun methodCase(method: Schema.Method) {
+        line("        case ${quote(method.name)}:")
+        method.params.forEachIndexed { i, param -> line("            let arg$i: ${swiftType(param.type)}") }
+        if (method.params.isNotEmpty()) {
+            line("            do {")
+            method.params.forEachIndexed { i, param ->
+                line("                arg$i = ${decode(param.type, "Wire.field(args, ${quote(param.name)})", quote("$.args." + param.name))}")
+            }
+            line("            } catch {")
+            line("                reply(.transport(\"unreadable arguments: \\(error)\"))")
+            line("                return")
+            line("            }")
+        }
+        val call = "try await shell.${ident(method.name)}(${method.params.mapIndexed { i, p -> "${ident(p.name)}: arg$i" }.joinToString(", ")})"
+        line("            Task { @MainActor in")
+        line("                do {")
+        if (method.returnType == null) {
+            line("                    $call")
+            line("                    reply(.success(nil))")
+        } else {
+            line("                    let value = $call")
+            line("                    reply(.success(${encode(method.returnType, "value")}))")
+        }
+        line("                } catch let error as ${method.errorType} {")
+        line("                    reply(.failure(error.wire))")
+        line("                } catch {")
+        line("                    reply(.transport(String(describing: error)))")
+        line("                }")
+        line("            }")
+    }
+
+    /** `HTTPStore` → `httpStore`, `SampleStorage` → `sampleStorage`. */
+    private fun property(name: String): String {
+        val upper = name.takeWhile { it.isUpperCase() }.length
+        val lowered = when {
+            upper <= 1 -> name.replaceFirstChar { it.lowercaseChar() }
+            upper == name.length -> name.lowercase()
+            else -> name.substring(0, upper - 1).lowercase() + name.substring(upper - 1)
+        }
+        return ident(lowered)
     }
 
     private fun struct(name: String, fields: List<Schema.Field>) {
@@ -104,7 +206,9 @@ private class SwiftWriter(private val schema: Schema) {
 
     /** 판별 유니언. 재귀 case가 있을 수 있어 늘 `indirect`다. */
     private fun union(name: String, cases: List<Schema.Case>) {
-        line("public indirect enum $name: Hashable, Sendable {")
+        // 셸 기능 오류 타입은 셸 구현이 던지고 라우터가 잡는다.
+        val error = if (name in errorTypes) ", Error" else ""
+        line("public indirect enum $name: Hashable, Sendable$error {")
         cases.forEach { case ->
             val params = if (case.params.isEmpty()) "" else case.params.joinToString(", ", "(", ")") { "${ident(it.name)}: ${swiftType(it.type)}" }
             line("    case ${ident(case.name)}$params")

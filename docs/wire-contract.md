@@ -144,3 +144,24 @@ store.send(SampleViewAction.refresh, to: id)
 - `mount`·`render`·`unmount`로 화면 id 트리와 화면별 마지막 상태를 든다(`@Observable`). 첫 `render` 전에는 상태가 `nil`이라 그리지 않는다.
 - 부모의 `unmount`만 받아도 아래 화면을 모두 지운다. 모르는 계약, 선언하지 않은 슬롯, 차 있는 슬롯으로 온 `mount`는 `ChannelStoreError`다.
 - `request`는 `store.shell`(`ChannelShell`)에 넘기고 `response`를 한 번만 보낸다. `shell`이 없으면 `transport`로 답한다.
+
+### 셸 기능 구현하기 (`<이름>Shell`, `ChannelContractShell`)
+
+스키마의 `shellCapabilities`마다 `@MainActor` 프로토콜 `<이름>Shell`이 생긴다. 인자 이름이 Swift 레이블이다.
+
+```swift
+final class KeychainStorage: SecureStorageShell {
+    func read(key: String) async throws -> String? {
+        guard allowed else { throw StorageError.denied }   // 선언한 오류 → failure
+        return try keychain.read(key)                       // 그 밖의 오류 → transport
+    }
+}
+
+let shell = ChannelContractShell()
+shell.secureStorage = KeychainStorage()
+store.shell = shell
+```
+
+- 선언한 오류 타입(셸 기능 `errorType`, 생성 enum은 `Error`를 따른다)을 던지면 `failure`, 그 밖의 오류는 `transport`(설명 문자열)로 보낸다.
+- 구현을 넣지 않은 셸 기능, 모르는 함수, 읽을 수 없는 인자는 `transport`로 답한다. 응답은 요청 하나에 한 번만 간다.
+- 코어가 호출을 취소해도 셸에는 알리지 않는다. 늦게 보낸 응답은 코어가 버린다.

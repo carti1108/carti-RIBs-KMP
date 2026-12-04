@@ -53,7 +53,33 @@ class SwiftGeneratorTest {
         val swift = generate(feature(), types = "[$mood,$denied]", capabilities = capability)
 
         assertContains(swift, "public enum Mood: String, Hashable, Sendable, CaseIterable {\n    case calm = \"calm\"\n}")
-        assertContains(swift, "public indirect enum StoreError: Hashable, Sendable {\n    case denied\n}")
+        assertContains(swift, "public indirect enum StoreError: Hashable, Sendable, Error {\n    case denied\n}")
+    }
+
+    @Test
+    fun shellCapabilityBecomesAnAsyncProtocolAndARouterProperty() {
+        val error = """{"name":"StoreError","kind":"enum","rawType":null,"cases":[{"name":"denied","params":[]}]}"""
+        val capability = """[{"name":"HTTPStore","methods":[
+            {"name":"load","params":[{"name":"key","type":{"primitive":"string"}}],"returnType":{"optional":{"primitive":"int64"}},"errorType":"StoreError"},
+            {"name":"clear","params":[],"returnType":null,"errorType":"StoreError"}
+        ]}]"""
+
+        val swift = generate(feature(), types = "[$error]", capabilities = capability)
+
+        assertContains(
+            swift,
+            """
+            @MainActor
+            public protocol HTTPStoreShell: AnyObject {
+                func load(key: String) async throws -> Int64?
+                func clear() async throws
+            }
+            """.trimIndent(),
+        )
+        assertContains(swift, "    public var httpStore: (any HTTPStoreShell)?")
+        assertContains(swift, "        case \"HTTPStore\":")
+        assertContains(swift, "} catch let error as StoreError {\n                    reply(.failure(error.wire))")
+        assertContains(swift, "reply(.success(nil))")
     }
 
     @Test
