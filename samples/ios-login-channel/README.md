@@ -28,9 +28,10 @@ cd samples/ios-login-channel && tuist generate
 ## Obj-C 헤더 경로와 다른 점
 
 - Swift 화면 코드는 `KotlinArray`, `Int32` 캐스팅, `@ObjCName`에 기대지 않는다. 상태는 `Int`·`[TodoItem]`·망라되는 enum 같은 생성 Swift 타입이다.
-- Kotlin 프레임워크의 공개 표면은 `LoginChannelApp`(`init(authDelayMillis:onMessage:)`, `send(message:)`, `start()`, `stop()`) 하나다. render 실측용으로 목록 크기를 정하는 `init(authDelayMillis:todoCount:onMessage:)`가 더 있다.
+- Kotlin 프레임워크의 공개 표면은 `LoginChannelApp`(`init(authDelayMillis:onMessage:)`, `send(message:)`, `start(savedState:)`, `saveState()`, `stop()`) 하나다. render 실측용으로 목록 크기를 정하는 `init(authDelayMillis:todoCount:onMessage:)`가 더 있다.
 - 상세 화면은 LoggedIn의 `detail` 슬롯에 오고, 열려 있으면 목록 대신 보인다.
-- 상태 복원(ADR-0008)과 시스템 뒤로 가기 연결은 아직 없다. 코어는 Root의 `backPressed` 액션을 받는다.
+- 상태 복원(ADR-0008)은 `@SceneStorage`로 한다. 백그라운드로 갈 때 `saveState()`를 저장하고, 다음 실행에 `start(savedState:)`로 넘긴다.
+- iOS에는 시스템 뒤로 가기가 없어 Root의 `backPressed` 액션을 보내지 않는다. 상세는 화면의 뒤로 버튼(`backTapped`)으로 닫는다.
 
 ## render 실측
 
@@ -46,4 +47,4 @@ Debug 빌드를 실행 인자 `-renderBenchmarkTodos 100`으로 띄우면 할 �
 | 할 일 목록 → 상세 | `list`·`detail` 슬롯, Builder 런타임 인자, 뒤로 가기(자식부터 처리) |
 | 상세에서 완료 표시 | 공유 `TodoStore`(Component `shared`)를 통한 결과 전달, Flow 구독 |
 | 세션 시간 표시 | `Worker`, 로그아웃 시 정지, 메인 디스패처 스코프에서 뷰 갱신 |
-| 상태 저장·복원 | 로그인 사용자, 열린 상세, 완료 항목을 `RibState`로 저장(Android만 연결) |
+| 상태 저장·복원 | 로그인 사용자, 열린 상세, 완료 항목을 `RibState`로 저장(Android는 `SavedStateHandle`, iOS는 `@SceneStorage`) |

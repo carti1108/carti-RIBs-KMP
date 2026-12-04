@@ -109,6 +109,30 @@ class LoginChannelAppTest {
     }
 
     @Test
+    fun savedStateRestoresTheLoggedInUserAndTheOpenDetail() = runTest(dispatcher) {
+        val saved = try {
+            loggedIn()
+            tap("4", """{"kind":"todoTapped","id":"2"}""")
+            app.saveState()
+        } finally {
+            app.stop()
+        }
+        val restoredLog = mutableListOf<String>()
+        val restored = LoginChannelApp(authDelayMillis = 0) { restoredLog += describe(ChannelMessage.decode(it)) }
+
+        try {
+            restored.start(savedState = saved)
+            runCurrent()
+
+            assertTrue("render 1 {\"userName\":\"kim\"}" in restoredLog, "$restoredLog")
+            assertTrue(restoredLog.none { it.contains("LoggedOut") }, "$restoredLog")
+            assertTrue(restoredLog.any { it.matches(Regex("mount \\d+ TodoDetail \\d+/detail")) }, "$restoredLog")
+        } finally {
+            restored.stop()
+        }
+    }
+
+    @Test
     fun todoCountFillsTheListWithNumberedTodos() = runTest(dispatcher) {
         val renders = mutableListOf<ChannelMessage.Render>()
         val measured = LoginChannelApp(authDelayMillis = 0, todoCount = 100) { message ->
