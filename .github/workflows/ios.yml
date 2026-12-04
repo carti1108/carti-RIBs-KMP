@@ -1,4 +1,4 @@
-# iOS: Kotlin 프레임워크 두 개, 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 샘플 두 개의 앱 빌드.
+# iOS: Kotlin 프레임워크(LoginChannel), 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 채널 샘플 앱 빌드.
 # UI 테스트는 CI에서 돌리지 않는다. ci.yml과 나눠 두어 iOS를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
 # Swift 코드, iOS 샘플, Swift에 노출되는 공유 Kotlin 코드, 빌드 설정이 바뀔 때만 돈다.
 name: iOS
@@ -19,9 +19,6 @@ on:
       - 'samples/login-shared/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
-      - 'samples/multi-feature/**'
-      - '!samples/multi-feature/android-app/**'
-      - '!samples/multi-feature/export/web-app/**'
       - '!**/*.md'
   pull_request:
     paths:
@@ -37,9 +34,6 @@ on:
       - 'samples/login-shared/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
-      - 'samples/multi-feature/**'
-      - '!samples/multi-feature/android-app/**'
-      - '!samples/multi-feature/export/web-app/**'
       - '!**/*.md'
   workflow_dispatch:
 
@@ -74,7 +68,6 @@ jobs:
         run: >-
           ./gradlew
           :samples:login-channel:assembleLoginChannelDebugXCFramework
-          :samples:multi-feature:export:ios-app:assembleAppSharedDebugXCFramework
       # 라이브러리 공통 테스트를 Kotlin/Native에서 돌린다. Linux(ci.yml)와 Windows에서는 Native 테스트가 건너뛰어진다.
       - name: Kotlin/Native 테스트(macOS)
         run: ./gradlew :ribs-core:macosArm64Test :ribs-testing:macosArm64Test :ribs-channel:macosArm64Test
@@ -86,14 +79,9 @@ jobs:
         working-directory: swift/RIBsKMPChannel
         run: swift test
       # Kotlin XCFramework에는 arm64 시뮬레이터 슬라이스만 있어 x86_64는 빌드하지 않는다.
-      # 채널 경로(ADR-0021): 같은 순수 뷰를 Obj-C 헤더 대신 wire 채널과 생성 Swift 타입으로 붙인다.
+      # 채널 경로 앱(ADR-0021, ADR-0027): wire 채널과 생성 Swift 타입으로 그린다.
       - name: ios-login-channel 앱 빌드
         working-directory: samples/ios-login-channel
         run: |
           tuist generate --no-open
           xcodebuild build -workspace LoginChannelSample.xcworkspace -scheme LoginChannelSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
-      - name: multi-feature 앱 빌드
-        working-directory: samples/multi-feature/ios
-        run: |
-          tuist generate --no-open
-          xcodebuild build -workspace MultiFeatureSample.xcworkspace -scheme MultiFeatureSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
