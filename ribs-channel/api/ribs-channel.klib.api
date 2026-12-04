@@ -283,6 +283,24 @@ final value class com.carti.ribs.channel/WireDecimal { // com.carti.ribs.channel
     final fun toString(): kotlin/String // com.carti.ribs.channel/WireDecimal.toString|toString(){}[0]
 }
 
+open class <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Enum<#C>> com.carti.ribs.channel/SlotChannelView : com.carti.ribs.channel/StateChannelView<#A, #B>, com.carti.ribs/SlotView<#A, #B, #C> { // com.carti.ribs.channel/SlotChannelView|null[0]
+    constructor <init>(com.carti.ribs.channel/WireChannel, kotlin/String, kotlinx.serialization/SerializationStrategy<#A>, kotlinx.serialization/DeserializationStrategy<#B>) // com.carti.ribs.channel/SlotChannelView.<init>|<init>(com.carti.ribs.channel.WireChannel;kotlin.String;kotlinx.serialization.SerializationStrategy<1:0>;kotlinx.serialization.DeserializationStrategy<1:1>){}[0]
+
+    open fun hide(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/SlotChannelView.hide|hide(com.carti.ribs.ViewControllable){}[0]
+    open fun show(com.carti.ribs/ViewControllable, #C) // com.carti.ribs.channel/SlotChannelView.show|show(com.carti.ribs.ViewControllable;1:2){}[0]
+}
+
+open class <#A: kotlin/Any?, #B: kotlin/Any?> com.carti.ribs.channel/StateChannelView : com.carti.ribs.channel/ChannelView<#A, #B>, com.carti.ribs/StateView<#A, #B> { // com.carti.ribs.channel/StateChannelView|null[0]
+    constructor <init>(com.carti.ribs.channel/WireChannel, kotlin/String, kotlinx.serialization/SerializationStrategy<#A>, kotlinx.serialization/DeserializationStrategy<#B>) // com.carti.ribs.channel/StateChannelView.<init>|<init>(com.carti.ribs.channel.WireChannel;kotlin.String;kotlinx.serialization.SerializationStrategy<1:0>;kotlinx.serialization.DeserializationStrategy<1:1>){}[0]
+
+    open var actions // com.carti.ribs.channel/StateChannelView.actions|{}actions[0]
+        open fun <get-actions>(): com.carti.ribs/ActionListener<#B>? // com.carti.ribs.channel/StateChannelView.actions.<get-actions>|<get-actions>(){}[0]
+        open fun <set-actions>(com.carti.ribs/ActionListener<#B>?) // com.carti.ribs.channel/StateChannelView.actions.<set-actions>|<set-actions>(com.carti.ribs.ActionListener<1:1>?){}[0]
+
+    open fun onAction(#B) // com.carti.ribs.channel/StateChannelView.onAction|onAction(1:1){}[0]
+    open fun render(#A) // com.carti.ribs.channel/StateChannelView.render|render(1:0){}[0]
+}
+
 final object com.carti.ribs.channel/ChannelViewHost : com.carti.ribs/ViewHost<com.carti.ribs/ViewControllable> { // com.carti.ribs.channel/ChannelViewHost|null[0]
     final fun hide(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/ChannelViewHost.hide|hide(com.carti.ribs.ViewControllable){}[0]
     final fun show(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/ChannelViewHost.show|show(com.carti.ribs.ViewControllable){}[0]

@@ -201,6 +201,20 @@ public final class com/carti/ribs/channel/ShellTransportException : java/lang/Ex
 	public fun <init> (Ljava/lang/String;)V
 }
 
+public class com/carti/ribs/channel/SlotChannelView : com/carti/ribs/channel/StateChannelView, com/carti/ribs/SlotView {
+	public fun <init> (Lcom/carti/ribs/channel/WireChannel;Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;)V
+	public fun hide (Lcom/carti/ribs/ViewControllable;)V
+	public fun show (Lcom/carti/ribs/ViewControllable;Ljava/lang/Enum;)V
+}
+
+public class com/carti/ribs/channel/StateChannelView : com/carti/ribs/channel/ChannelView, com/carti/ribs/StateView {
+	public fun <init> (Lcom/carti/ribs/channel/WireChannel;Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;)V
+	public fun getActions ()Lcom/carti/ribs/ActionListener;
+	protected fun onAction (Ljava/lang/Object;)V
+	public fun render (Ljava/lang/Object;)V
+	public fun setActions (Lcom/carti/ribs/ActionListener;)V
+}
+
 public final class com/carti/ribs/channel/Wire {
 	public static final field INSTANCE Lcom/carti/ribs/channel/Wire;
 	public final fun decodeFromJsonElement (Lkotlinx/serialization/DeserializationStrategy;Lkotlinx/serialization/json/JsonElement;)Ljava/lang/Object;
