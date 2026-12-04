@@ -38,3 +38,15 @@
 | `RibDispatchers.kt`, `LifecycleScope.kt` | 코루틴 디스패처 주입과 활성 구간 스코프. Uber `rib-coroutines`의 형태를 따름 | [ADR-0002](adr/ADR-0002-coroutines-instead-of-rx.md) |
 | `RibThreading.kt` | 메인 스레드 검사기 주입 | [ADR-0007](adr/ADR-0007-injected-main-thread-check.md) |
 | `ribs-web`의 `ViewStore`, `ScreenSlot`, `CurrentScreen` | React가 구독할 화면 상태 저장소와 자식 화면 자리 | [ADR-0009](adr/ADR-0009-web-bridge-via-kotlin-view-store.md) |
+
+## carti-RIBs-Swift와 이름 대응
+
+뷰 계약 개념은 carti-RIBs-Swift와 같고 이름은 각 언어 관용을 따른다([ADR-0028](adr/ADR-0028-shared-view-contract-concepts.md), carti-RIBs-Swift ADR-0048).
+
+| 개념 | KMP | Swift |
+|---|---|---|
+| 상태 계약 | `StateView` | `StateViewContract` |
+| 슬롯 계약 | `SlotView` | `SlotViewContract` |
+| 액션 받기 | `actions: ActionListener` | `onAction` 클로저 |
+| 자식 배치 | `show(child, slot)`, `hide(child)` | `show(_:in:)`, `hide(_:)` |
+| 범용 채널 화면 | `StateChannelView`, `SlotChannelView` | `StateChannelViewControllable`, `SlotChannelViewControllable` |
