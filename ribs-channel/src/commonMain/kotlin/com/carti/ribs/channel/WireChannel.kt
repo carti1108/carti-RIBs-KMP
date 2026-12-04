@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlin.coroutines.resume
 
 /**
- * 앱당 하나인 코어 쪽 채널(carti-RIBs-Swift ADR-0037·ADR-0041, `Sources/RIBsChannel`과 같은 동작).
+ * 앱당 하나인 코어 쪽 채널(`docs/wire-format.md` "채널"·"화면 수명").
  * 화면 id를 발급하고 화면 id 트리를 관리하며, 셸에서 온 액션을 그 화면에 넘긴다. 셸로 보낼 메시지는 [send]로 내보낸다.
  *
  * 화면 트리:
@@ -20,7 +20,7 @@ import kotlin.coroutines.resume
  *   부모 아래 배치한 화면은 부모가 올라가 있을 때만 올라간다. 부모가 올라가면 기다리던 자식을 만든 순서대로 올린다.
  * - 화면이 내려가면 자식부터 깊은 순서로 `unmount`한다. 다른 자리로 옮기면 `unmount` 뒤 새 자리로 `mount`한다.
  * - 다시 올라가면 같은 id로 `mount`하고 마지막 상태를 바로 뒤에 `render`로 보낸다.
- * - 슬롯 이름은 검사하지 않는다. 부모 계약이 선언한 슬롯인지는 셸의 생성 스토어가 본다(carti-RIBs-Swift와 같음).
+ * - 슬롯 이름은 검사하지 않는다. 부모 계약이 선언한 슬롯인지는 셸의 생성 스토어가 본다.
  *
  * 액션과 render:
  * - 올라가 있지 않은 화면의 액션은 버린다.

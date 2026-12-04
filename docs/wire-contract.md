@@ -1,6 +1,6 @@
 # wire 계약 쓰기 (`ribs-channel`)
 
-다른 언어 셸과 채널로 주고받는 화면 상태·액션을 Kotlin으로 쓰는 법이다. 형식 자체는 carti-RIBs-Swift `docs/wire-format.md`가 기준이다. 이 레포의 결정은 [ADR-0019](adr/ADR-0019-ribs-channel-wire-codec.md)(코덱)와 [ADR-0020](adr/ADR-0020-kotlin-wire-type-table.md)(타입 표, `kind`, 스키마), [ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)(스키마 version 3, 호환 규칙)에 있다.
+다른 언어 셸과 채널로 주고받는 화면 상태·액션을 Kotlin으로 쓰는 법이다. 형식 자체는 이 레포 [wire 명세](wire-format.md)와 [스키마 JSON](schema-json.md)이 기준이다. 이 레포의 결정은 [ADR-0019](adr/ADR-0019-ribs-channel-wire-codec.md)(코덱)와 [ADR-0020](adr/ADR-0020-kotlin-wire-type-table.md)(타입 표, `kind`, 스키마), [ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)(스키마 version 3, 호환 규칙)에 있다.
 
 ## 타입 표
 
@@ -67,7 +67,7 @@ Swift `bridge-gen --schema-out`과 같은 형식이고 `version`은 3이다. Swi
 ## 버전
 
 - 메시지 envelope는 `v`(지금 1, `ChannelMessage.VERSION`), 스키마 JSON은 `version`(지금 3, `WireSchema.VERSION`)이다.
-- carti-RIBs-Swift와는 번호가 같을 때만 서로 읽는다. 같은 번호 안에서는 선택 필드만 더한다. 필드를 지우거나 뜻을 바꾸면 번호를 올리고 상대 레포에 이슈를 연다([ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)).
+- 다른 구현(carti-RIBs-Swift)과는 번호가 같을 때만 서로 읽는다. 같은 번호 안에서는 선택 필드만 더한다. 필드를 지우거나 뜻을 바꾸면 번호를 올리고 상대 레포에 이슈를 연다([ADR-0022](adr/ADR-0022-schema-version-3-and-per-repo-spec.md)).
 
 ## 채널 화면 (`WireChannel`)
 
@@ -86,7 +86,7 @@ list.render(state)                // 올라가 있지 않으면 기억했다가 
 - 화면은 활성(`setActive`)이고 배치됐을(`placeAtRoot`, `placeIn`) 때만 `mount`한다. 자식은 언제나 부모 뒤에 올라간다.
 - 화면이 내려가면(비활성, `removeFromParent`, `close`) 자식부터 깊은 순서로 `unmount`한다. 다시 올라가면 같은 id로 `mount`하고 마지막 상태를 다시 보낸다.
 - 슬롯 이름은 부모 계약의 `slots`에 있는 이름을 쓴다. 코어는 검사하지 않고, 셸의 생성 스토어가 검사한다.
-- 규칙은 carti-RIBs-Swift `docs/wire-format.md` "화면 수명"·"화면 트리"(ADR-0041)와 같다.
+- 규칙은 [wire 명세](wire-format.md) "화면 수명"·"화면 트리"에 있다.
 
 ## 셸 기능 부르기 (`WireChannel.call`)
 
@@ -113,4 +113,4 @@ class ChannelSecureStorage(private val channel: WireChannel) : SecureStorage {
 
 - 오류 타입은 sealed다. 연관값이 없어도 wire는 `{"kind": …}` 객체다. 반환값이 없으면 `Unit.serializer()`를 쓴다.
 - 셸이 결과를 만들지 못했거나 결과를 읽을 수 없으면 `ShellTransportException`, 취소는 `CancellationException`이다. 취소한 호출의 늦은 응답은 버린다.
-- 스키마에 넣으려면 `WireSchema.build(features, shellCapabilities = listOf(storage))`. 규칙은 [ADR-0023](adr/ADR-0023-shell-calls-over-channel.md), carti-RIBs-Swift ADR-0043과 같다.
+- 스키마에 넣으려면 `WireSchema.build(features, shellCapabilities = listOf(storage))`. 규칙은 [wire 명세](wire-format.md) "셸 기능 호출"과 [ADR-0023](adr/ADR-0023-shell-calls-over-channel.md)에 있다.
