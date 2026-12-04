@@ -149,6 +149,17 @@ class LoginAppTest {
     }
 
     @Test
+    fun initialTodosReplaceTheSampleList() = appTest {
+        val todos = listOf(Todo(7, "측정용", isDone = false))
+        app.stop()
+        app = LoginApp(factory, todos)
+
+        startLoggedIn()
+
+        assertEquals(todos, factory.todoLists.last().todos)
+    }
+
+    @Test
     fun selectingTodoPushesDetailAndBackPopsIt() = appTest {
         startLoggedIn()
 
