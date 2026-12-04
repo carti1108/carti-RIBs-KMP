@@ -114,3 +114,18 @@ class ChannelSecureStorage(private val channel: WireChannel) : SecureStorage {
 - 오류 타입은 sealed다. 연관값이 없어도 wire는 `{"kind": …}` 객체다. 반환값이 없으면 `Unit.serializer()`를 쓴다.
 - 셸이 결과를 만들지 못했거나 결과를 읽을 수 없으면 `ShellTransportException`, 취소는 `CancellationException`이다. 취소한 호출의 늦은 응답은 버린다.
 - 스키마에 넣으려면 `WireSchema.build(features, shellCapabilities = listOf(storage))`. 규칙은 [wire 명세](wire-format.md) "셸 기능 호출"과 [ADR-0023](adr/ADR-0023-shell-calls-over-channel.md)에 있다.
+
+## iOS·macOS 셸용 Swift 타입 만들기
+
+```kotlin
+// 앱 쪽 build.gradle.kts. 예시는 ribs-swift-gen의 generateSampleSwift 태스크다.
+tasks.register<JavaExec>("generateShellSwift") {
+    classpath = project(":ribs-swift-gen").extensions.getByType<SourceSetContainer>()["main"].runtimeClasspath
+    mainClass.set("com.carti.ribs.swiftgen.MainKt")
+    args("build/schema.json", "ios/Generated/Shell.swift")   // 입력 스키마, 출력 Swift
+}
+```
+
+- 입력은 `WireSchema.build`가 쓴 스키마 JSON, 출력은 Swift 파일 하나다. 생성 코드는 `swift/RIBsKMPChannel` 패키지(`WireValue`, `Wire`)를 쓴다.
+- 상태는 `struct`, 액션과 sealed는 `indirect enum`, raw 값 enum은 `Int`·`String` enum이다. `int32`는 Swift `Int`다. 규칙은 [ADR-0025](adr/ADR-0025-swift-shell-generator.md).
+- 모든 case에 필드가 없는 sealed는 값 자리에 쓸 수 없다(`WireSchema.build`가 거부). `enum class`를 쓴다.

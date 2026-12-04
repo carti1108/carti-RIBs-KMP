@@ -50,3 +50,4 @@
 | [ADR-0022](ADR-0022-schema-version-3-and-per-repo-spec.md) | 스키마 JSON은 version 3(`slots`)을 내고, carti-RIBs-Swift와는 번호가 같을 때만 호환을 약속한다 | 채택(결정 3은 ADR-0024가 대체) | 2026-12-03 |
 | [ADR-0023](ADR-0023-shell-calls-over-channel.md) | 채널로 부르는 셸 기능은 wire 성공·오류 타입을 따로 선언하고, 기능마다 어댑터가 ADR-0017 결과로 바꾼다 | 채택 | 2026-12-03 |
 | [ADR-0024](ADR-0024-own-wire-spec-and-fixtures.md) | wire 명세와 픽스처는 이 레포가 가지고, carti-RIBs-Swift 파일은 기준으로 삼지 않는다 | 채택 | 2026-12-03 |
+| [ADR-0025](ADR-0025-swift-shell-generator.md) | iOS·macOS 셸의 Swift 타입은 이 레포의 생성기(`ribs-swift-gen`)가 스키마 JSON에서 만든다 | 채택 | 2026-12-04 |
