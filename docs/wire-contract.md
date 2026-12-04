@@ -113,30 +113,6 @@ WireSchema.Feature("LoggedIn", LoggedInViewState.serializer().descriptor, Logged
 - 라우터는 `viewController.show(child.viewControllable, LoggedInSlot.list)`로 자식을 둔다. 슬롯 enum 이름이 wire `mount.slot`이다.
 - Android·웹 뷰도 같은 계약을 구현한다: `render`로 그리고 `actions?.onAction(…)`으로 보낸다.
 
-### RIB 뷰를 채널로 그리기 (`ChannelView`)
-
-아래는 ADR-0027 이전 계약(리스너 메서드)을 채널로 그리는 방법이다. 새 계약은 위 `StateChannelView`를 쓴다.
-
-```kotlin
-class LoggedOutChannelView(channel: WireChannel) :
-    ChannelView<LoggedOutViewState, LoggedOutViewAction>(channel, "LoggedOut", LoggedOutViewState.serializer(), LoggedOutViewAction.serializer()),
-    LoggedOutViewContract {
-    override var listener: LoggedOutPresentableListener? = null
-        set(value) { field = value; setActive(value != null) }      // 인터랙터 활성 구간 = 화면 활성
-
-    override fun render(state: LoggedOutViewState) = renderState(state)
-
-    override fun onAction(action: LoggedOutViewAction) = when (action) {
-        is LoggedOutViewAction.LoginTapped -> listener?.didTapLogin(action.rawName)
-    }
-}
-
-rootRouter.launch(ChannelViewHost)   // 맨 위 화면
-```
-
-- 부모 뷰의 `showXxx(child)`·`hideXxx(child)`는 `showChild(child, "slot")`·`hideChild(child)`를 부른다. 숨긴 뷰는 닫혀서 다시 쓸 수 없다.
-- 리스너가 없는 뷰(루트 등)는 `init { setActive(true) }`. 규칙은 [ADR-0026](adr/ADR-0026-rib-views-over-channel.md).
-
 ## 셸 기능 부르기 (`WireChannel.call`)
 
 ```kotlin

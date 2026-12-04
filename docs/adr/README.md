@@ -42,7 +42,7 @@
 | [ADR-0014](ADR-0014-write-requests-auth-problem-details.md) | 쓰기 요청·인증 헤더·상태 분류는 공유 데이터 계층이 하고, 전송은 받은 요청을 그대로 보낸다 | 채택 | 2026-11-26 |
 | [ADR-0015](ADR-0015-unauthorized-path-and-token-refresh.md) | 401은 저장소 오류 `Unauthorized`로 피처에 올리고, 토큰 갱신은 `BearerTokenTransport`가 한 번만 한다 | 채택 | 2026-11-26 |
 | [ADR-0016](ADR-0016-platform-input-as-view-action.md) | 클립보드·파일 같은 플랫폼 입력은 뷰가 다루고, 결과 하나만 뷰 동작으로 넘긴다 | 채택 | 2026-11-26 |
-| [ADR-0017](ADR-0017-platform-capabilities-as-shell-capabilities.md) | 플랫폼 기능은 `expect/actual`이 아니라 셸 기능으로 두고, 코어는 suspend 인터페이스로 부른다 | 채택 | 2026-12-02 |
+| [ADR-0017](ADR-0017-platform-capabilities-as-shell-capabilities.md) | 플랫폼 기능은 `expect/actual`이 아니라 셸 기능으로 두고, 코어는 suspend 인터페이스로 부른다 | 채택(Swift 콜백 경로는 ADR-0021·0023이 대체) | 2026-12-02 |
 | [ADR-0018](ADR-0018-shell-call-recorder.md) | 셸 기능 테스트는 범용 기록기 `ShellCallRecorder`와 기능별 기록용 가짜로 한다 | 채택 | 2026-12-02 |
 | [ADR-0019](ADR-0019-ribs-channel-wire-codec.md) | wire v1 채널은 `ribs-channel` 모듈에 두고, 값 코덱은 SerialDescriptor를 읽는 전용 Encoder/Decoder로 만든다 | 채택(일부 ADR-0020이 대체) | 2026-12-02 |
 | [ADR-0020](ADR-0020-kotlin-wire-type-table.md) | Kotlin 계약 타입은 중립 이름 표를 따르고, `kind`는 타입 이름에서 만들며, 스키마는 `WireSchema`가 쓴다 | 채택 | 2026-12-03 |

@@ -1,3 +1,5 @@
+> 더 이상 쓰지 않는 문서다. iOS·macOS는 Obj-C 헤더 대신 wire 채널과 생성 Swift 타입을 쓴다(ADR-0021, ADR-0027). 아래는 Obj-C 헤더 경로를 쓰던 때의 기록이다.
+
 # Swift 노출 점검
 
 이슈 #3의 "공개 계약 목록화와 Swift 노출 형태 점검", "iOS 샘플에서 Swift 사용 코드 확인"을 정리한 문서입니다. 2026-11-26에 `AppShared.xcframework`(multi-feature, Kotlin 2.3.21)가 만든 Obj-C 헤더를 보고 썼습니다. 무엇을 바꿀지는 정하지 않았습니다.

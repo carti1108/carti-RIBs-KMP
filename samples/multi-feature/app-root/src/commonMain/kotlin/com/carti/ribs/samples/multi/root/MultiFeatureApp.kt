@@ -2,9 +2,7 @@ package com.carti.ribs.samples.multi.root
 
 import com.carti.ribs.ViewHost
 import com.carti.ribs.samples.multi.login.LoginBuilder
-import com.carti.ribs.samples.multi.securestorage.CallbackSecureStorage
 import com.carti.ribs.samples.multi.securestorage.SecureStorage
-import com.carti.ribs.samples.multi.securestorage.asSecureStorage
 import com.carti.ribs.samples.multi.settings.SettingsBuilder
 import com.carti.ribs.samples.multi.signup.SignupBuilder
 import com.carti.ribs.samples.multi.todo.TodoBuilder
@@ -31,18 +29,11 @@ class MultiFeatureApp(
     /** [todoBaseUrl] 아래 `/todos`로 실제 요청을 보낸다. 끝에 `/`를 붙이지 않는다. */
     constructor(dependency: RootDependency, todoBaseUrl: String) : this(dependency, remoteRepository(todoBaseUrl))
 
-    /** Kotlin 셸(Android, 웹)용. [todoBaseUrl]이 null이면 샘플 서버를 쓴다. */
+    /** [todoBaseUrl]이 null이면 샘플 서버를 쓴다. Android·웹은 셸 구현을, iOS 채널 앱은 `ChannelSecureStorage`를 넘긴다. */
     constructor(dependency: RootDependency, todoBaseUrl: String?, sessionStorage: SecureStorage) : this(
         dependency,
         todoBaseUrl?.let(::remoteRepository) ?: sampleRepository(),
         sessionStorage,
-    )
-
-    /** Swift 셸용. Keychain 구현을 콜백으로 받아 감싼다(ADR-0006, ADR-0017). [todoBaseUrl]이 null이면 샘플 서버를 쓴다. */
-    constructor(dependency: RootDependency, todoBaseUrl: String?, callbackStorage: CallbackSecureStorage) : this(
-        dependency,
-        todoBaseUrl,
-        callbackStorage.asSecureStorage(),
     )
 
     private val router: RootRouter = run {

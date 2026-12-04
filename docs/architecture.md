@@ -104,6 +104,6 @@ OS API가 필요한 기능(저장소, 네트워크, 시간, 암호화 키)은 `e
 
 - 인터페이스에 `ShellProvided`를 붙이고 역할 이름(`HttpTransport`, `SecureStorage`)을 쓴다.
 - 코어 쪽은 `suspend` 함수, 값 인자, 값 결과다. 호출한 쪽이 처리할 실패는 결과 sealed의 case, 셸이 결과를 못 만든 경우는 기능별 예외 하나(설명 문자열), 취소는 `CancellationException`이다.
-- Kotlin 셸은 `suspend` 인터페이스를 그대로 구현한다. Swift 셸은 같은 기능의 콜백 인터페이스(결과 case별 응답 메서드, `transportFailed`, 취소용 `ShellCall`)를 구현하고 공유 어댑터가 감싼다.
+- Kotlin 셸(Android, 웹)은 `suspend` 인터페이스를 그대로 구현한다. Swift 셸(iOS·macOS)은 채널로 받는다: 공유 코드의 채널 어댑터(예: `ChannelSecureStorage`)가 `request`를 보내고, Swift는 스키마에서 생성한 `<이름>Shell` 프로토콜을 구현한다([ADR-0023](adr/ADR-0023-shell-calls-over-channel.md)).
 - 오래 걸리는 일을 어느 스레드에서 돌릴지는 셸이 정한다. 부른 스레드를 막지 않는다.
 - 시간 제한은 코어가 `withTimeout`으로 정한다. 시간 초과는 취소로 셸에 전해진다.

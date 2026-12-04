@@ -6,8 +6,8 @@
 feature/<이름>-api    계약: 뷰 계약, Dependency, Listener, Buildable
 feature/<이름>-impl   Builder·Interactor·Router (-api만 의존)
 data/todo-data        todo-api의 TodoRepository 구현. HttpTransport(Ktor), BearerTokenTransport, TodoApiClient, RemoteTodoRepository, SampleTodoServer
-data/secure-storage   보안 저장소 셸 기능(SecureStorage)과 Swift 콜백 어댑터. iOS export에 들어간다
-data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS export에 넣지 않는다
+data/secure-storage   보안 저장소 셸 기능(SecureStorage) 인터페이스
+data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS 채널 앱이 쓴다
 app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp, LoginDemoApp
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
