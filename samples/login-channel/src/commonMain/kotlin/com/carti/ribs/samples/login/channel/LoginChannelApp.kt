@@ -31,7 +31,7 @@ import com.carti.ribs.samples.login.TodoStore
  *
  * - 코어 → 셸: 생성자에 넘긴 [onMessage]가 wire 메시지(JSON 문자열)를 받는다.
  * - 셸 → 코어: [send]로 셸의 메시지를 넘긴다.
- * - [start]·[stop]으로 RIB 트리를 시작하고 끝낸다. 모두 메인 스레드에서 부른다(ADR-0005).
+ * - [start]·[stop]으로 RIB 트리를 시작하고 끝낸다. [saveState]로 받은 문자열을 다음 [start]에 넘기면 복원한다. 모두 메인 스레드에서 부른다(ADR-0005).
  */
 class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: List<Todo>, onMessage: (String) -> Unit) {
     private val channel = WireChannel(onMessage)
@@ -49,9 +49,13 @@ class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: L
     constructor(authDelayMillis: Long, todoCount: Int, onMessage: (String) -> Unit) :
         this(authDelayMillis, numberedTodos(todoCount), onMessage)
 
-    fun start() {
-        app.start(ChannelViewHost)
+    /** [savedState]는 이전 실행에서 [saveState]가 돌려준 문자열이다. null이면 처음부터 시작한다(ADR-0008). */
+    fun start(savedState: String? = null) {
+        app.start(ChannelViewHost, savedState)
     }
+
+    /** 지금 트리의 저장 상태. 셸이 백그라운드로 갈 때 받아 두었다가 다음 [start]에 넘긴다. */
+    fun saveState(): String = app.saveState()
 
     /**
      * 셸에서 온 메시지 하나. [onMessage] 안에서 불러도 된다. 그때 온 액션은 진행 중인 작업이 끝난 뒤 처리한다.
