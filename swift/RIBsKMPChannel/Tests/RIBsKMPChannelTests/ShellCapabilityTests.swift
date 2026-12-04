@@ -14,7 +14,8 @@ struct ShellCapabilityTests {
 
     @Test
     func optionalNilAndVoidSucceed() async throws {
-        #expect(try await respond(to: "load", args: #"{"key":"missing"}"#) == .success(.null))
+        // 선택 반환의 nil은 "value": null로 가고, 받는 쪽은 null과 빠진 value를 같게(값 없음) 읽는다.
+        #expect(try await respond(to: "load", args: #"{"key":"missing"}"#) == .success(nil))
         #expect(try await respond(to: "save", args: #"{"tag":{"name":"a","color":1},"key":"k"}"#) == .success(nil))
     }
 
