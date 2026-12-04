@@ -47,8 +47,8 @@
 
 | 구성 요소 | 하는 일 | 하지 않는 일 |
 |---|---|---|
-| **Interactor** | 비즈니스 로직, 도메인 상태, 활성 구간 동안의 비동기 작업. 뷰 입력(`XxxPresentableListener`)을 받아 해석하고 `presenter`로 상태를 보낸다. `router`로 라우팅을 요청한다. | 다른 RIB의 Interactor나 자식 Router를 직접 쥐지 않는다. |
-| **View** (`XxxPresentable`) | 상태를 그리고 원시 입력만 전달한다. 보통 뷰가 `Presentable`을 직접 구현한다. | 로직을 갖지 않는다. 공유 코드에 UI 툴킷 타입으로 등장하지 않는다([ADR-0004](adr/ADR-0004-opaque-view-controllable.md)). |
+| **Interactor** | 비즈니스 로직, 도메인 상태, 활성 구간 동안의 비동기 작업. 뷰 입력(`XxxViewAction`)을 받아 해석하고 `presenter.render(state)`로 상태를 보낸다. `router`로 라우팅을 요청한다. | 다른 RIB의 Interactor나 자식 Router를 직접 쥐지 않는다. |
+| **View** (`XxxViewContract`) | 상태를 그리고 원시 입력만 전달한다. 플랫폼 뷰나 채널 뷰가 계약을 구현한다. | 로직을 갖지 않는다. 공유 코드에 UI 툴킷 타입으로 등장하지 않는다([ADR-0004](adr/ADR-0004-opaque-view-controllable.md)). |
 | **Presenter** (선택) | 뷰와 Interactor 사이에 변환이 많을 때만 따로 둔다(`Presenter<V>`). 생명주기는 없다. | 비즈니스 결정을 하지 않는다. |
 | **Router** | 자식 RIB의 attach/detach와 트리 구조만 다룬다. 만들어질 때 `interactor.router = this`로 자신을 넣는다. | 비즈니스 판단을 하지 않는다. |
 | **Builder** | Component를 만들고 Router·Interactor·뷰를 조립한다. 런타임 파라미터는 `build(...)`로 받는다. | 상태를 갖지 않는다. |
@@ -57,19 +57,18 @@
 
 ## 뷰 계약 명명
 
-플랫폼이 구현하는 뷰 계약은 해당 RIB 파일에 두고, RIBs-iOS 규약으로 이름 붙인다([ADR-0006](adr/ADR-0006-swift-bridge-via-view-interfaces.md)).
+뷰 계약은 해당 RIB 파일에 두고, 상태 한 벌과 액션으로 쓴다([ADR-0027](adr/ADR-0027-state-action-view-contracts.md)).
 
-| 방향 | 이름 | 예 |
+| 역할 | 이름 | 예 |
 |---|---|---|
-| Interactor → 뷰 | `XxxPresentable : Presentable` | `LoggedInPresentable.render(state)` |
-| 뷰 → Interactor | `XxxPresentableListener` | `LoggedOutPresentableListener.didTapLogin(rawName)` |
-| Router → 뷰 | `XxxViewControllable : ViewControllable` | `LoggedInViewControllable.showScreen(screen)` |
-| 플랫폼 뷰가 구현하는 묶음 | `XxxViewContract : XxxPresentable, XxxViewControllable` | `LoggedInDependency.makeLoggedInView(): LoggedInViewContract` |
+| Interactor → 뷰 | `@Serializable data class XxxViewState`, `render(state)` | `LoggedOutViewState(isLoading, errorMessage)` |
+| 뷰 → Interactor | `@Serializable sealed interface XxxViewAction`, `actions` | `LoggedOutViewAction.LoginTapped(rawName)` |
+| Router → 뷰 (자식 화면) | `enum class XxxSlot`, `show(child, slot)`/`hide(child)` | `LoggedInSlot { list, detail }` |
+| 플랫폼 뷰가 구현하는 계약 | `typealias XxxViewContract = StateView<S, A>` 또는 `SlotView<S, A, Slot>` | `LoggedInDependency.makeLoggedInView(): LoggedInViewContract` |
 
-- 원본처럼 `XxxPresentable`과 `XxxViewControllable`을 나눈다. Interactor는 `XxxPresentable`만, Router는 `XxxViewControllable`만 받는다. 자식 화면이 없는 RIB의 `XxxViewControllable`은 비어 있다.
-- 원본은 Builder가 구체 ViewController를 만들어 두 역할을 함께 얻는다. 공유 코드는 플랫폼 클래스를 모르므로 `XxxDependency.makeXxxView()`가 두 인터페이스를 묶은 `XxxViewContract`를 돌려준다. 이 함수는 부모 Dependency를 거쳐 플랫폼이 구현하는 `RootDependency`까지 올라간다. 중앙 뷰 팩토리를 두지 않는 이유는 기능 모듈이 자기 뷰 계약만 알게 하려는 것이다. 이 이름은 플랫폼 구현 이름(`XxxScreen`, `WebXxxView`, SwiftUI `XxxView`)과 겹치지 않게 정했다.
-- 뷰만 담는 루트처럼 Interactor가 그릴 것이 없는 RIB은 `XxxViewControllable`만 둔다(`RootViewControllable`).
-- 플랫폼 뷰는 `listener`를 약한 참조로 둔다. 공유 코드와 플랫폼 객체 사이의 순환 참조는 Kotlin/Native GC가 회수하지 못한다.
+- 상태·액션은 그대로 wire 타입이다. 웹·Android는 계약을 직접 구현하고, iOS는 `StateChannelView`/`SlotChannelView`가 채널로 넘긴다([ADR-0021](adr/ADR-0021-ios-boundary-via-channel.md)).
+- Interactor는 `didBecomeActive`에서 `presenter.actions = ActionListener(::handle)`를 넣고 첫 상태를 그린다. `willResignActive`에서 `actions = null`로 비운다.
+- 원본은 Builder가 구체 ViewController를 만들어 Presentable과 ViewControllable 역할을 함께 얻는다. 공유 코드는 플랫폼 클래스를 모르므로 `XxxDependency.makeXxxView()`가 계약을 돌려준다. 이 함수는 부모 Dependency를 거쳐 플랫폼이 구현하는 `RootDependency`까지 올라간다. 중앙 뷰 팩토리를 두지 않는 이유는 기능 모듈이 자기 뷰 계약만 알게 하려는 것이다. 이 이름은 플랫폼 구현 이름(`XxxScreen`, `WebXxxView`, SwiftUI `XxxView`)과 겹치지 않게 정했다.
 - 뷰 계약은 메인 스레드에서만 부른다. 프레임워크가 가로챌 수 없는 호출 지점에서는 `checkMainThread()`를 쓴다([ADR-0007](adr/ADR-0007-injected-main-thread-check.md)). Interactor와 Worker의 `coroutineScope`는 메인 디스패처다.
 
 ## 라우팅 규약
