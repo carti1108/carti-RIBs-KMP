@@ -8,9 +8,23 @@ struct LoginChannelSampleApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootChannelScreen(store: host.store)
-                .onAppear { host.start() }
+            RestoringRootScreen(host: host)
         }
+    }
+}
+
+/// 장면 저장소(`@SceneStorage`)로 RIB 트리 상태를 복원한다(ADR-0008). 백그라운드로 갈 때 저장하고, 다음 실행의 시작에 넘긴다.
+private struct RestoringRootScreen: View {
+    let host: ChannelHost
+    @SceneStorage("ribState") private var savedState: String?
+    @Environment(\.scenePhase) private var scenePhase
+
+    var body: some View {
+        RootChannelScreen(store: host.store)
+            .onAppear { host.start(savedState: savedState) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background { savedState = host.saveState() }
+            }
     }
 }
 
@@ -46,10 +60,14 @@ final class ChannelHost {
         link.core = LoginChannelApp(authDelayMillis: Self.loginDelayMillis, onMessage: onMessage)
     }
 
-    func start() {
+    func start(savedState: String?) {
         guard !isStarted else { return }
         isStarted = true
-        link.core?.start()
+        link.core?.start(savedState: savedState)
+    }
+
+    func saveState() -> String? {
+        link.core?.saveState()
     }
 }
 
