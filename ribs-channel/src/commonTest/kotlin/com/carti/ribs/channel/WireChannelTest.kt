@@ -273,6 +273,77 @@ class WireChannelTest {
         assertFailsWith<WireDecodingException> { channel.receive(ChannelMessage.encode(ChannelMessage.Unmount(screen.screenId))) }
     }
 
+    // --- 재진입(docs/wire-format.md "채널"): 보내는 중이나 액션 처리 중에 온 액션은 큐에 넣고, 바깥 작업이 끝난 뒤 처리한다 ---
+
+    @Test
+    fun actionReceivedWhileSendingIsHandledAfterTheSendReturns() {
+        val log = mutableListOf<String>()
+        lateinit var screen: ChannelScreen<CounterState>
+        lateinit var reentrant: WireChannel
+        reentrant = WireChannel { text ->
+            val message = ChannelMessage.decode(text)
+            log += "sent ${message::class.simpleName}"
+            if (message is ChannelMessage.Render && log.count { it == "sent Render" } == 1) {
+                reentrant.receive(action(screen.screenId, """{"kind":"reset"}"""))
+                log += "receive returned"
+            }
+        }
+        screen = reentrant.screen("Counter", CounterState.serializer(), CounterAction.serializer()) { log += "handled $it" }
+        screen.placeAtRoot()
+        screen.setActive(true)
+        log.clear()
+
+        screen.render(CounterState(1))
+
+        assertEquals(listOf("sent Render", "receive returned", "handled Reset"), log)
+    }
+
+    @Test
+    fun actionReceivedDuringAnActionIsHandledAfterItAndItsRendersFollow() {
+        val log = mutableListOf<String>()
+        lateinit var screen: ChannelScreen<CounterState>
+        screen = rootScreen("Counter") { action ->
+            log += "start $action"
+            screen.render(CounterState(if (action is CounterAction.Add) action.amount else 0))
+            if (action is CounterAction.Add) channel.receive(action(screen.screenId, """{"kind":"reset"}"""))
+            log += "end $action"
+        }
+        sent.clear()
+
+        channel.receive(action(screen.screenId, """{"kind":"add","amount":5}"""))
+
+        assertEquals(listOf("start Add(amount=5)", "end Add(amount=5)", "start Reset", "end Reset"), log)
+        assertEquals(listOf(render(screen, 5), render(screen, 0)), sent)
+    }
+
+    @Test
+    fun queuedActionForAScreenThatWentDownIsDropped() {
+        val handled = mutableListOf<CounterAction>()
+        lateinit var other: ChannelScreen<CounterState>
+        other = rootScreen("Other") { handled += it }
+        val screen = rootScreen("Counter") {
+            channel.receive(action(other.screenId, """{"kind":"reset"}"""))
+            other.close()
+        }
+
+        channel.receive(action(screen.screenId, """{"kind":"reset"}"""))
+
+        assertTrue(handled.isEmpty())
+    }
+
+    @Test
+    fun malformedActionReceivedWhileBusyFailsAtOnce() {
+        lateinit var screen: ChannelScreen<CounterState>
+        var error: Throwable? = null
+        screen = rootScreen("Counter") {
+            error = runCatching { channel.receive(action(screen.screenId, """{"kind":"explode"}""")) }.exceptionOrNull()
+        }
+
+        channel.receive(action(screen.screenId, """{"kind":"reset"}"""))
+
+        assertTrue(error is WireDecodingException, "got $error")
+    }
+
     /** 활성이고 맨 위에 놓인 화면. */
     private fun rootScreen(feature: String, onAction: (CounterAction) -> Unit = {}): ChannelScreen<CounterState> =
         channel.screen(feature, CounterState.serializer(), CounterAction.serializer(), onAction).apply {
