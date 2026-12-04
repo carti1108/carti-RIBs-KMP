@@ -88,6 +88,28 @@ list.render(state)                // 올라가 있지 않으면 기억했다가 
 - 슬롯 이름은 부모 계약의 `slots`에 있는 이름을 쓴다. 코어는 검사하지 않고, 셸의 생성 스토어가 검사한다.
 - 규칙은 [wire 명세](wire-format.md) "화면 수명"·"화면 트리"에 있다.
 
+### RIB 뷰를 채널로 그리기 (`ChannelView`)
+
+```kotlin
+class LoggedOutChannelView(channel: WireChannel) :
+    ChannelView<LoggedOutViewState, LoggedOutViewAction>(channel, "LoggedOut", LoggedOutViewState.serializer(), LoggedOutViewAction.serializer()),
+    LoggedOutViewContract {
+    override var listener: LoggedOutPresentableListener? = null
+        set(value) { field = value; setActive(value != null) }      // 인터랙터 활성 구간 = 화면 활성
+
+    override fun render(state: LoggedOutViewState) = renderState(state)
+
+    override fun onAction(action: LoggedOutViewAction) = when (action) {
+        is LoggedOutViewAction.LoginTapped -> listener?.didTapLogin(action.rawName)
+    }
+}
+
+rootRouter.launch(ChannelViewHost)   // 맨 위 화면
+```
+
+- 부모 뷰의 `showXxx(child)`·`hideXxx(child)`는 `showChild(child, "slot")`·`hideChild(child)`를 부른다. 숨긴 뷰는 닫혀서 다시 쓸 수 없다.
+- 리스너가 없는 뷰(루트 등)는 `init { setActive(true) }`. 규칙은 [ADR-0026](adr/ADR-0026-rib-views-over-channel.md).
+
 ## 셸 기능 부르기 (`WireChannel.call`)
 
 ```kotlin
