@@ -8,7 +8,7 @@ feature/<이름>-impl   Builder·Interactor·Router (-api만 의존)
 data/todo-data        todo-api의 TodoRepository 구현. HttpTransport(Ktor), BearerTokenTransport, TodoApiClient, RemoteTodoRepository, SampleTodoServer
 data/secure-storage   보안 저장소 셸 기능(SecureStorage) 인터페이스
 data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS 채널 앱이 쓴다
-app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp, LoginDemoApp
+app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
 export/ios-channel    iOS용 채널 프레임워크(MultiFeatureChannel). 공개 표면은 MultiFeatureChannelApp 하나
@@ -57,11 +57,10 @@ cd samples/multi-feature/ios-channel && tuist generate
 
 - `export/ios-channel`(Kotlin): `MultiFeatureChannelApp` 하나만 내보낸다. 뷰는 범용 채널 뷰, 로그인 이름 저장은 셸 기능 `SecureStorage`(ADR-0023).
 - `ios-channel`(Swift): `ChannelStore`로 화면 트리를 그리고, Keychain이 생성 프로토콜 `SecureStorageShell`을 구현한다. 설정은 Root의 `overlay` 슬롯에 와서 할 일 위에 보인다.
-- 예전 Obj-C 경로 앱의 피처 데모(`LoginDemo`)는 옮기지 않았다. `LoginDemoApp`(Kotlin)은 남아 있다.
 
 ## 확인 상태
 
-- 공유 흐름: JVM·JS 테스트 통과 (`MultiFeatureAppTest` 23개, `LoginDemoAppTest` 2개)
+- 공유 흐름: JVM·JS 테스트 통과 (`MultiFeatureAppTest` 23개)
 - 데이터 계층: JVM·JS 공통 45개, JVM 전용 실제 OkHttp `KtorHttpTransportJvmTest` 5개, 브라우저 전용 다른 출처 `CrossOriginApiBrowserTest` 5개
 - 웹: Vitest(테스트 서버로 실제 요청, 클립보드·파일 입력 포함) 11개·tsc 통과
 - Android: 에뮬레이터(API 37) 계측 테스트 6개 통과(기기 안 서버로 실제 요청: 화면 흐름 1개, 쓰기 요청·401 분류 3개)

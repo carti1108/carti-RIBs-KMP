@@ -33,7 +33,6 @@ CI는 iOS 앱 빌드까지만 봅니다(UI 테스트는 CI에서 돌리지 않�
 - `vite.config.ts`가 Ktor JS의 `import('ws')`를 빈 모듈로 바꿉니다. 웹 샘플이 WebSocket을 쓰면 `ws`를 의존성으로 받습니다(`shortcut:` 주석).
 - 웹 Vitest는 jsdom 한계 때문에 두 가지를 테스트 파일 안에서만 채웁니다. 전역 `AbortController`를 Node 것으로 되돌리고(Node `fetch`가 jsdom signal을 거부), `Blob.text()`를 `FileReader`로 채웁니다. 실제 브라우저 경로는 `todo-data`의 `jsBrowserTest`(ChromeHeadless)와 Tauri에서 확인했습니다.
 - `todo-data`의 브라우저 테스트 서버(`karma.config.d/cross-origin-api.js`)는 고정 포트 47821을 씁니다(`TODO_API_TEST_PORT`로 바꿈). Node(`jsNodeTest`)에서는 이 테스트가 아무것도 하지 않습니다.
-- multi-feature의 LoginDemo는 웹·Android에만 있습니다. iOS 채널로 옮기지 않았습니다.
 - iOS에는 시스템 뒤로 가기가 없어 Root의 `backPressed` 액션을 보내지 않습니다. 화면마다 닫기·뒤로 버튼이 액션을 보냅니다.
 - 아직 Maven·SPM으로 배포하지 않습니다. 배포는 남은 일 중 맨 마지막에 합니다.
 
