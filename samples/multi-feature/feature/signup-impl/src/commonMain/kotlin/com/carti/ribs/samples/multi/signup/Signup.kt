@@ -1,5 +1,6 @@
 package com.carti.ribs.samples.multi.signup
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
@@ -14,18 +15,26 @@ class SignupBuilder(dependency: SignupDependency) : Builder<SignupDependency>(de
 }
 
 class SignupInteractor(
-    presenter: SignupPresentable,
+    presenter: SignupViewContract,
     private val listener: SignupListener,
-) : PresentableInteractor<SignupPresentable>(presenter), SignupPresentableListener {
+) : PresentableInteractor<SignupViewContract>(presenter) {
     override fun didBecomeActive() {
-        presenter.listener = this
+        presenter.actions = ActionListener(::handle)
+        render(SignupViewState())
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didTapSignup(rawName: String) {
+    private fun handle(action: SignupViewAction) {
+        when (action) {
+            is SignupViewAction.SignupTapped -> didTapSignup(action.rawName)
+            SignupViewAction.CancelTapped -> didTapCancel()
+        }
+    }
+
+    private fun didTapSignup(rawName: String) {
         val name = rawName.trim()
         if (name.isEmpty()) {
             render(SignupViewState(errorMessage = EMPTY_NAME_ERROR))
@@ -35,12 +44,12 @@ class SignupInteractor(
         listener.didSignUp(name)
     }
 
-    override fun didTapCancel() {
+    private fun didTapCancel() {
         listener.didCancelSignup()
     }
 
     private fun render(state: SignupViewState) {
-        checkMainThread("SignupPresentable.render")
+        checkMainThread("SignupViewContract.render")
         presenter.render(state)
     }
 
@@ -49,5 +58,5 @@ class SignupInteractor(
     }
 }
 
-class SignupRouter(interactor: SignupInteractor, view: SignupViewControllable) :
-    ViewableRouter<SignupInteractor, SignupViewControllable>(interactor, view)
+class SignupRouter(interactor: SignupInteractor, view: SignupViewContract) :
+    ViewableRouter<SignupInteractor, SignupViewContract>(interactor, view)

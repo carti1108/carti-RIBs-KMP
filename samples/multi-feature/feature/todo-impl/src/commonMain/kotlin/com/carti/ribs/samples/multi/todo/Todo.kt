@@ -1,5 +1,6 @@
 package com.carti.ribs.samples.multi.todo
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
@@ -19,11 +20,11 @@ class TodoBuilder(dependency: TodoDependency) : Builder<TodoDependency>(dependen
  * 불러온 목록은 RIB이 붙어 있는 동안 유지된다. 설정 화면에 가려졌다 돌아와도 다시 불러오지 않는다.
  */
 class TodoInteractor(
-    presenter: TodoPresentable,
+    presenter: TodoViewContract,
     private val repository: TodoRepository,
     private val listener: TodoListener,
     private val userName: String,
-) : PresentableInteractor<TodoPresentable>(presenter), TodoPresentableListener {
+) : PresentableInteractor<TodoViewContract>(presenter) {
     /** null이면 아직 불러오지 못했다. */
     private var items: List<TodoItem>? = null
     private var isLoading = false
@@ -33,32 +34,42 @@ class TodoInteractor(
     private var notice: String? = null
 
     override fun didBecomeActive() {
-        presenter.listener = this
+        presenter.actions = ActionListener(::handle)
         if (items == null) load() else render()
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didToggle(id: Int) {
+    private fun handle(action: TodoViewAction) {
+        when (action) {
+            is TodoViewAction.ToggleTapped -> didToggle(action.id)
+            TodoViewAction.SettingsTapped -> didTapSettings()
+            TodoViewAction.RetryTapped -> didTapRetry()
+            is TodoViewAction.ListCopied -> didCopyList(action.succeeded)
+            is TodoViewAction.FileReceived -> didReceiveFile(action.name, action.text)
+        }
+    }
+
+    private fun didToggle(id: Int) {
         val current = items
         require(current != null && current.any { it.id == id }) { "Unknown todo id: $id" }
         items = current.map { if (it.id == id) it.copy(isDone = !it.isDone) else it }
         render()
     }
 
-    override fun didTapSettings() {
+    private fun didTapSettings() {
         listener.didRequestSettings()
     }
 
-    override fun didCopyList(succeeded: Boolean) {
+    private fun didCopyList(succeeded: Boolean) {
         notice = if (succeeded) COPIED else COPY_FAILED
         render()
     }
 
     /** 줄마다 앞뒤 공백을 지우고 빈 줄을 건너뛰어 할 일로 더한다. 한 번에 [MAX_IMPORTED_TODOS]개까지다. */
-    override fun didReceiveFile(name: String, text: String) {
+    private fun didReceiveFile(name: String, text: String) {
         val current = items
         if (current == null) {
             // 뒤이어 불러온 목록이 덮어쓰므로 불러오기 전에는 더하지 않는다.
@@ -75,7 +86,7 @@ class TodoInteractor(
     }
 
     /** 이미 불러오는 중이면 요청을 하나 더 보내지 않는다. */
-    override fun didTapRetry() {
+    private fun didTapRetry() {
         if (isLoading) return
         load()
     }
@@ -104,7 +115,7 @@ class TodoInteractor(
     }
 
     private fun render() {
-        checkMainThread("TodoPresentable.render")
+        checkMainThread("TodoViewContract.render")
         presenter.render(
             TodoViewState(
                 userName = userName,
@@ -134,5 +145,5 @@ class TodoInteractor(
     }
 }
 
-class TodoRouter(interactor: TodoInteractor, view: TodoViewControllable) :
-    ViewableRouter<TodoInteractor, TodoViewControllable>(interactor, view)
+class TodoRouter(interactor: TodoInteractor, view: TodoViewContract) :
+    ViewableRouter<TodoInteractor, TodoViewContract>(interactor, view)

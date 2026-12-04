@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kmp.library)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 // 루트 RIB과 플랫폼 진입점. 피처 impl과 데이터 계층을 아는 유일한 모듈이다. 피처끼리는 서로의 -api만 안다.

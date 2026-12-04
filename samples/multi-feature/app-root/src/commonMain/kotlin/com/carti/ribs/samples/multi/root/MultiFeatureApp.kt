@@ -47,9 +47,10 @@ class MultiFeatureApp(
 
     private val router: RootRouter = run {
         val component = RootComponent(dependency, todoRepository)
+        val view = dependency.makeRootView()
         RootRouter(
-            interactor = RootInteractor(sessionStorage?.let(::SavedSession)),
-            view = dependency.makeRootView(),
+            interactor = RootInteractor(view, sessionStorage?.let(::SavedSession)),
+            view = view,
             loginBuilder = LoginBuilder(component),
             signupBuilder = SignupBuilder(component),
             todoBuilder = TodoBuilder(component),
@@ -57,7 +58,7 @@ class MultiFeatureApp(
         )
     }
 
-    fun start(host: ViewHost<RootViewControllable>) {
+    fun start(host: ViewHost<RootViewContract>) {
         router.launch(host)
     }
 

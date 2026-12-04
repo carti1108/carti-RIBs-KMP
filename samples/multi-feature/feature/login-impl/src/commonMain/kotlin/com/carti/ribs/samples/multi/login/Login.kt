@@ -1,5 +1,6 @@
 package com.carti.ribs.samples.multi.login
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
@@ -15,18 +16,26 @@ class LoginBuilder(dependency: LoginDependency) : Builder<LoginDependency>(depen
 
 /** 이름을 다듬어 비었으면 오류를, 아니면 로그인 의도를 부모에게 알린다. 라우팅은 부모가 정한다. */
 class LoginInteractor(
-    presenter: LoginPresentable,
+    presenter: LoginViewContract,
     private val listener: LoginListener,
-) : PresentableInteractor<LoginPresentable>(presenter), LoginPresentableListener {
+) : PresentableInteractor<LoginViewContract>(presenter) {
     override fun didBecomeActive() {
-        presenter.listener = this
+        presenter.actions = ActionListener(::handle)
+        render(LoginViewState())
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didTapLogin(rawName: String) {
+    private fun handle(action: LoginViewAction) {
+        when (action) {
+            is LoginViewAction.LoginTapped -> didTapLogin(action.rawName)
+            LoginViewAction.SignupTapped -> didTapSignup()
+        }
+    }
+
+    private fun didTapLogin(rawName: String) {
         val name = rawName.trim()
         if (name.isEmpty()) {
             render(LoginViewState(errorMessage = EMPTY_NAME_ERROR))
@@ -36,12 +45,12 @@ class LoginInteractor(
         listener.didLogin(name)
     }
 
-    override fun didTapSignup() {
+    private fun didTapSignup() {
         listener.didRequestSignup()
     }
 
     private fun render(state: LoginViewState) {
-        checkMainThread("LoginPresentable.render")
+        checkMainThread("LoginViewContract.render")
         presenter.render(state)
     }
 
@@ -50,5 +59,5 @@ class LoginInteractor(
     }
 }
 
-class LoginRouter(interactor: LoginInteractor, view: LoginViewControllable) :
-    ViewableRouter<LoginInteractor, LoginViewControllable>(interactor, view)
+class LoginRouter(interactor: LoginInteractor, view: LoginViewContract) :
+    ViewableRouter<LoginInteractor, LoginViewContract>(interactor, view)

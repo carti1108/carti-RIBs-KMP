@@ -1,10 +1,11 @@
 package com.carti.ribs.samples.multi.root
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.RibCoroutinesConfig
 import com.carti.ribs.RibDispatchersProvider
 import com.carti.ribs.ViewControllable
 import com.carti.ribs.ViewHost
-import com.carti.ribs.samples.multi.login.LoginPresentableListener
+import com.carti.ribs.samples.multi.login.LoginViewAction
 import com.carti.ribs.samples.multi.login.LoginViewContract
 import com.carti.ribs.samples.multi.login.LoginViewState
 import kotlinx.coroutines.CoroutineDispatcher
@@ -28,15 +29,15 @@ class LoginDemoAppTest {
         RibCoroutinesConfig.dispatchers = DemoDispatchers(StandardTestDispatcher())
         app = LoginDemoApp(
             dependency = object : LoginDemoDependency {
-                override fun makeRootView(): RootViewControllable = root
+                override fun makeRootView(): RootViewContract = root
                 override fun makeLoginView(): LoginViewContract = view
             },
             onEvent = { events += it },
         )
         app.start(
-            object : ViewHost<RootViewControllable> {
-                override fun show(view: RootViewControllable) {}
-                override fun hide(view: RootViewControllable) {}
+            object : ViewHost<RootViewContract> {
+                override fun show(view: RootViewContract) {}
+                override fun hide(view: RootViewContract) {}
             },
         )
     }
@@ -50,10 +51,10 @@ class LoginDemoAppTest {
     @Test
     fun showsLoginAndReportsEvents() {
         assertEquals(view, root.shown)
-        val listener = assertNotNull(view.listener)
+        val actions = assertNotNull(view.actions)
 
-        listener.didTapLogin("kim")
-        listener.didTapSignup()
+        actions.onAction(LoginViewAction.LoginTapped("kim"))
+        actions.onAction(LoginViewAction.SignupTapped)
 
         assertEquals(listOf("didLogin(kim)", "didRequestSignup"), events)
     }
@@ -62,23 +63,26 @@ class LoginDemoAppTest {
     fun stopDetachesLogin() {
         app.stop()
 
-        assertNull(view.listener)
+        assertNull(view.actions)
     }
 }
 
-private class DemoRootView : RootViewControllable {
+private class DemoRootView : RootViewContract {
+    override var actions: ActionListener<RootViewAction>? = null
     var shown: ViewControllable? = null
-    override fun showScreen(screen: ViewControllable) {
-        shown = screen
+    override fun render(state: RootViewState) {}
+
+    override fun show(child: ViewControllable, slot: RootSlot) {
+        shown = child
     }
 
-    override fun hideScreen(screen: ViewControllable) {
-        if (shown === screen) shown = null
+    override fun hide(child: ViewControllable) {
+        if (shown === child) shown = null
     }
 }
 
 private class DemoLoginView : LoginViewContract {
-    override var listener: LoginPresentableListener? = null
+    override var actions: ActionListener<LoginViewAction>? = null
     override fun render(state: LoginViewState) {}
 }
 

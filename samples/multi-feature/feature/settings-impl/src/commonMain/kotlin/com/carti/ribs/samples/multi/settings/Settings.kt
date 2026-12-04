@@ -1,5 +1,6 @@
 package com.carti.ribs.samples.multi.settings
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.Builder
 import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
@@ -14,28 +15,35 @@ class SettingsBuilder(dependency: SettingsDependency) : Builder<SettingsDependen
 }
 
 class SettingsInteractor(
-    presenter: SettingsPresentable,
+    presenter: SettingsViewContract,
     private val listener: SettingsListener,
     private val userName: String,
-) : PresentableInteractor<SettingsPresentable>(presenter), SettingsPresentableListener {
+) : PresentableInteractor<SettingsViewContract>(presenter) {
     override fun didBecomeActive() {
-        presenter.listener = this
-        checkMainThread("SettingsPresentable.render")
+        presenter.actions = ActionListener(::handle)
+        checkMainThread("SettingsViewContract.render")
         presenter.render(SettingsViewState(userName))
     }
 
     override fun willResignActive() {
-        presenter.listener = null
+        presenter.actions = null
     }
 
-    override fun didTapLogout() {
+    private fun handle(action: SettingsViewAction) {
+        when (action) {
+            SettingsViewAction.LogoutTapped -> didTapLogout()
+            SettingsViewAction.CloseTapped -> didTapClose()
+        }
+    }
+
+    private fun didTapLogout() {
         listener.didRequestLogout()
     }
 
-    override fun didTapClose() {
+    private fun didTapClose() {
         listener.didCloseSettings()
     }
 }
 
-class SettingsRouter(interactor: SettingsInteractor, view: SettingsViewControllable) :
-    ViewableRouter<SettingsInteractor, SettingsViewControllable>(interactor, view)
+class SettingsRouter(interactor: SettingsInteractor, view: SettingsViewContract) :
+    ViewableRouter<SettingsInteractor, SettingsViewContract>(interactor, view)
