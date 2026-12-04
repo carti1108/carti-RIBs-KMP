@@ -2,6 +2,7 @@ package com.carti.ribs.samples.multi.todo.data
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
@@ -105,6 +106,24 @@ class KtorHttpTransportTest {
     }
 
     @Test
+    fun requestThatOutlastsTheTimeoutBecomesTransportException() = runTest {
+        val transport = KtorHttpTransport(
+            HttpClient(MockEngine { awaitCancellation() }) { installRequestTimeout(SHORT_TIMEOUT_MS) },
+        )
+
+        val error = withContext(Dispatchers.Default) {
+            withTimeout(WAIT_MS) { assertFailsWith<HttpTransportException> { transport.send(HttpRequest(URL)) } }
+        }
+
+        assertIs<HttpRequestTimeoutException>(error.cause)
+    }
+
+    @Test
+    fun defaultTimeoutIsFifteenSeconds() {
+        assertEquals(15_000L, KtorHttpTransport.DEFAULT_REQUEST_TIMEOUT_MILLIS)
+    }
+
+    @Test
     fun cancellationStopsRequestAndIsNotATransportFailure() = runTest {
         val started = CompletableDeferred<Unit>()
         val engineCancelled = CompletableDeferred<Unit>()
@@ -142,6 +161,7 @@ class KtorHttpTransportTest {
     private companion object {
         const val URL = "https://api.example.test/todos"
         const val WAIT_MS = 5_000L
+        const val SHORT_TIMEOUT_MS = 50L
         val TEXT_UTF8 = headersOf("Content-Type", "text/plain; charset=utf-8")
     }
 }
