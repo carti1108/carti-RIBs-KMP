@@ -32,6 +32,7 @@ listOf("login", "signup", "todo", "settings").forEach { feature ->
 }
 include(":samples:multi-feature:data:todo-data")
 include(":samples:multi-feature:data:secure-storage")
+include(":samples:multi-feature:data:secure-storage-channel")
 include(":samples:multi-feature:app-root")
 include(":samples:multi-feature:export:ios-app")
 include(":samples:multi-feature:export:web-app")
