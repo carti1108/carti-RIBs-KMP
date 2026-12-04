@@ -8,7 +8,7 @@
     - 셀렉터가 겹치지 않도록 `@ObjCName`을 손으로 고정한다(이 레포 24곳, KeyManage 18곳).
   - 이슈 #9·#14로 Kotlin 코어가 wire v1을 말하게 됐다. carti-RIBs-Swift 셸과 같은 메시지를 주고받는다(ADR-0019, ADR-0020). 화면 계약에서 스키마 JSON도 만든다(`WireSchema`).
     - Android·웹은 직접 호출을 유지한다(이슈 #8 결정). 그래서 이 결정은 iOS·macOS만 다룬다.
-  - carti-RIBs-Swift #51의 `--schema-in`이 생기면, Kotlin 스키마에서 Swift 셸 타입(망라되는 enum, `Date`, `[T]`)을 만들 수 있다.
+  - 이 레포의 생성기 `ribs-swift-gen`(ADR-0025)이 Kotlin 스키마에서 Swift 셸 타입(망라되는 enum, `Date`, `[T]`)을 만든다.
 - 결정 (제안):
   - iOS·macOS 셸은 채널로 코어와 말한다. Obj-C 헤더로 내보내는 공개 표면은 `send(String)`·`onMessage` 두 개다. 화면 상태·액션 타입은 Kotlin 스키마에서 생성한 Swift 타입을 쓴다.
   - 기존 뷰 인터페이스 경로(ADR-0006)는 아래 확인을 마칠 때까지 남겨 두고, 두 경로를 나란히 비교한다. 확인이 끝나면 이 ADR을 `채택`으로 바꾸고 ADR-0006을 `대체됨`으로 바꾼다. 실측이 기준을 넘으면 `폐기`로 바꾸고 이유를 남긴다.
@@ -19,7 +19,7 @@
 
   | 항목 | 지금(ADR-0006, Obj-C 헤더) | 채널(이 제안) | 근거·상태 |
   |---|---|---|---|
-  | 경계 타입 | `Int32`, `KotlinArray`, 망라되지 않는 sealed | 생성 Swift 타입. `Int`, `[T]`, 망라되는 enum, `Date` | 생성기는 carti-RIBs-Swift #51 대기 |
+  | 경계 타입 | `Int32`, `KotlinArray`, 망라되지 않는 sealed | 생성 Swift 타입. `Int`, `[T]`, 망라되는 enum, `Date` | 생성기는 `ribs-swift-gen`(ADR-0025, #31) |
   | 경계 규칙(#3) | 필요(sealed 금지, `@ObjCName` 고정) | 필요 없음. 뷰 계약은 wire 규칙(ADR-0020)을 따른다 | |
   | 공개 API 크기 | export한 `ribs-core`, 뷰 계약, 코루틴 타입 14개가 헤더에 나온다 | 채널 진입점 2개 | 헤더 줄 수는 Mac에서 잰다 |
   | 직렬화 비용 | 없음. 객체를 그대로 넘긴다 | render마다 상태 전체를 JSON으로 인코딩해 보내고, Swift가 디코딩한다 | 미측정 |
@@ -34,10 +34,10 @@
   - XCFramework 헤더: 지금보다 줄어든다
 - 고려했던 대안:
   (1) 지금대로 둔다(ADR-0006 유지): 추가 작업이 없다. 대신 Swift 화면 코드가 `Int32`·`KotlinArray`를 계속 다루고, 계약이 늘 때마다 `@ObjCName`과 경계 규칙을 손으로 지켜야 한다. Swift 셸과 Kotlin 셸이 같은 셸 런타임을 쓴다는 #8의 목표에도 닿지 않는다. 실측 기준을 넘으면 이 대안으로 돌아간다.
-  (2) 채널은 쓰되 Swift 셸 타입을 손으로 쓴다: carti-RIBs-Swift #51을 기다리지 않는다. 대신 계약마다 Swift 타입과 코덱을 두 번 쓰게 되고, 어긋나도 컴파일러가 알려 주지 않는다. 공용 픽스처로 일부만 잡는다. 기각.
+  (2) 채널은 쓰되 Swift 셸 타입을 손으로 쓴다: 생성기를 만들지 않아도 된다. 대신 계약마다 Swift 타입과 코덱을 두 번 쓰게 되고, 어긋나도 컴파일러가 알려 주지 않는다. 공용 픽스처로 일부만 잡는다. 기각.
   (3) SKIE, KMP-NativeCoroutines, Swift Export: ADR-0006에서 기각했다. 그 이유(비공식 툴체인 종속, 의존성 증가, 실험 단계)가 바뀌지 않아 다시 비교하지 않는다.
 - 결과 (채택되면):
   - `swift/RIBsKMPSwiftUI`의 `RIBScreenSlot`이 `screenId`로 화면 상태를 찾게 바뀐다. 메인 스레드로 넘기는 규칙(ADR-0007)은 채널 런타임이 맡는다.
   - iOS export 모듈이 뷰 계약 대신 채널을 내보낸다. `docs/swift-api-review.md`의 경계 규칙은 채널 경로에는 적용되지 않는다.
   - 남은 위험: 상태 전체 스냅숏이라 큰 목록은 render 비용이 커진다. 차이만 보내기는 wire v1에 없다.
-- 관련: ADR-0006, ADR-0007, ADR-0017, ADR-0019, ADR-0020, 이슈 #3·#8·#11, carti-RIBs-Swift #41·#45·#51
+- 관련: ADR-0006, ADR-0007, ADR-0017, ADR-0019, ADR-0020, ADR-0025, 이슈 #3·#8·#11·#31, carti-RIBs-Swift #41·#45
