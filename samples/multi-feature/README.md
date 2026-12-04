@@ -11,6 +11,8 @@ data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStor
 app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp, LoginDemoApp
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
+export/ios-channel    iOS용 채널 프레임워크(MultiFeatureChannel). 공개 표면은 MultiFeatureChannelApp 하나
+ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain 셸 기능)
 ```
 
 화면 흐름: 로그인 ⇄ 가입 → 할 일 → 설정(할 일 위에 겹침) → 로그아웃. 설정을 닫으면 할 일 RIB이 붙어 있던 그대로 돌아옵니다.
@@ -45,7 +47,17 @@ npm install && npm run kotlin && npm test   # Windows에서는 npm run kotlin �
 npm run build && cd ../tauri && npm ci && npx tauri build --no-bundle   # 웹 번들(react/dist)을 Tauri 웹뷰로. docs/building.md "Tauri"
 ```
 
-iOS 앱은 뷰 계약을 상태·액션·슬롯 계약(ADR-0027)으로 옮기면서 Obj-C 헤더 경로 앱을 지웠습니다. 채널 경로 앱은 #41에서 다시 만듭니다.
+iOS는 채널 경로 앱입니다(ADR-0021, ADR-0027). Mac에서만 됩니다.
+
+```bash
+./gradlew :samples:multi-feature:export:ios-channel:assembleMultiFeatureChannelDebugXCFramework
+cd samples/multi-feature/ios-channel && tuist generate
+./gradlew :samples:multi-feature:export:ios-channel:generateChannelSwift   # 화면 계약을 바꾸면 생성 Swift를 다시 만든다
+```
+
+- `export/ios-channel`(Kotlin): `MultiFeatureChannelApp` 하나만 내보낸다. 뷰는 범용 채널 뷰, 로그인 이름 저장은 셸 기능 `SecureStorage`(ADR-0023).
+- `ios-channel`(Swift): `ChannelStore`로 화면 트리를 그리고, Keychain이 생성 프로토콜 `SecureStorageShell`을 구현한다. 설정은 Root의 `overlay` 슬롯에 와서 할 일 위에 보인다.
+- 예전 Obj-C 경로 앱의 피처 데모(`LoginDemo`)는 옮기지 않았다. `LoginDemoApp`(Kotlin)은 남아 있다.
 
 ## 확인 상태
 
