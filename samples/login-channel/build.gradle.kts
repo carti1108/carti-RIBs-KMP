@@ -35,7 +35,19 @@ kotlin {
             implementation(kotlin("test"))
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmTest.dependencies {
+            implementation(project(":ribs-swift-gen"))
+        }
     }
+}
+
+/** 채널 경로 iOS 앱이 쓰는 생성 Swift. 커밋하고, jvmTest가 최신인지 본다(ADR-0025). */
+val loginChannelSwift: RegularFile =
+    rootProject.layout.projectDirectory.file("samples/ios-login-channel/Sources/Generated/LoginChannel.swift")
+
+tasks.named<Test>("jvmTest") {
+    systemProperty("loginChannelSwift", loginChannelSwift.asFile.path)
+    inputs.file(loginChannelSwift)
 }
 
 /** 화면 계약 스키마 JSON(docs/schema-json.md). Swift 셸 코드는 이것으로 ribs-swift-gen이 만든다. */
@@ -47,4 +59,13 @@ tasks.register<JavaExec>("generateLoginSchema") {
     mainClass.set("com.carti.ribs.samples.login.channel.SchemaMainKt")
     args(output.get().asFile.path)
     outputs.file(output)
+}
+
+tasks.register<JavaExec>("generateLoginSwift") {
+    description = "화면 계약 스키마에서 samples/ios-login-channel의 생성 Swift를 다시 만든다"
+    val schema = tasks.named("generateLoginSchema").map { it.outputs.files.singleFile }
+    inputs.files(tasks.named("generateLoginSchema"))
+    classpath(project(":ribs-swift-gen").extensions.getByType<SourceSetContainer>()["main"].runtimeClasspath)
+    mainClass.set("com.carti.ribs.swiftgen.MainKt")
+    argumentProviders.add(CommandLineArgumentProvider { listOf(schema.get().path, loginChannelSwift.asFile.path) })
 }
