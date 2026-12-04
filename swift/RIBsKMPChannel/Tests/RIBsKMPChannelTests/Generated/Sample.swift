@@ -2,6 +2,13 @@
 import Foundation
 import RIBsKMPChannel
 
+/// 이 스키마의 계약과 자식 슬롯. `ChannelStore(features: ChannelContract.features, send:)`에 넘긴다.
+public enum ChannelContract {
+    public static let features: [ChannelFeature] = [
+        ChannelFeature(name: "Sample", slots: ["main", "aside"]),
+    ]
+}
+
 // MARK: - Sample
 public struct SampleViewState: Hashable, Sendable {
     public var tiny: Int8
