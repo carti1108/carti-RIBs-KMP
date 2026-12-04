@@ -14,7 +14,7 @@
 [carti-RIBs-Swift](https://github.com/carti1108/carti-RIBs-Swift)와는 같은 wire 프로토콜을 쓰는 두 코어 구현이다. 셸이 코어를 부르는 방식은 셸 언어에 따라 다르다.
 
 - 코어와 같은 언어 셸(Android, 웹 JS): 컴파일러가 주는 타입 있는 호출을 그대로 쓴다([ADR-0009](adr/ADR-0009-web-bridge-via-kotlin-view-store.md)).
-- 다른 언어 셸: 채널로 직렬화한 메시지를 주고받는다. iOS·macOS를 채널로 옮길지는 아직 정하지 않았고, 지금은 Obj-C 헤더로 뷰 계약을 노출한다([ADR-0006](adr/ADR-0006-swift-bridge-via-view-interfaces.md)).
+- 다른 언어 셸(iOS·macOS Swift): 채널로 직렬화한 메시지를 주고받는다([ADR-0021](adr/ADR-0021-ios-boundary-via-channel.md)). 이전의 Obj-C 헤더 경로(ADR-0006)는 지웠다.
 
 ### 대응표
 
@@ -39,7 +39,7 @@
 |---|---|
 | 셸 | 공유 코어 바깥에서 플랫폼 언어로 쓰는 부분 전체(뷰, 셸 기능 구현, 앱 진입점). Functional Core, Imperative Shell의 셸이고 Crux의 shell과 같다. |
 | 셸 기능 | 셸이 구현하는 인터페이스(HTTP 전송, 보안 저장소, 시계 등). Crux의 effect·capability에 해당한다. Data 계층 중 OS API를 부르는 부분만 셸 기능이고, Repository와 응답 해석·재시도·캐시는 공유 코어에 둔다. |
-| `ShellProvided` | 셸 기능 인터페이스에 붙이는 마커. 코드 이름은 역할 이름(`HttpTransport`, `SecureStorage`, `Clock`)만 쓰고, 생성기는 이 마커로 셸 기능을 알아본다. 코드에는 아직 없다(이슈 #10에서 추가). |
+| `ShellProvided` | 셸 기능 인터페이스에 붙이는 마커. 코드 이름은 역할 이름(`HttpTransport`, `SecureStorage`, `Clock`)만 쓰고, 생성기는 이 마커로 셸 기능을 알아본다. |
 
 쓰지 않는 말: 포트(→ 셸 기능), 호스트(→ 셸), DataSource(UIKit과 겹침), Gateway, Service(Android와 겹침). 이미 채택한 ADR과 코드 이름(`ViewHost`, `LaunchRouter.launch(host)`)은 고치지 않는다.
 
