@@ -29,7 +29,7 @@ CI는 iOS 앱 빌드까지만 봅니다(UI 테스트는 CI에서 돌리지 않�
 - 샘플은 토큰을 발급하지 않아 앱이 `BearerTokenTransport`를 조립하지 않습니다(ADR-0015). 실제 앱은 로그인 결과와 플랫폼 저장소를 `token`·`refresh`로 넣습니다.
 - 토큰 갱신을 시작한 요청이 취소되면 갱신도 취소되고 다음 요청이 다시 갱신합니다(ADR-0015 대안 5).
 - `createTodo`의 401은 피처까지 오지 않습니다. 쓰는 피처가 없습니다.
-- 요청 시간 제한(Ktor `HttpTimeout`)이 없습니다. 엔진 기본값을 따릅니다.
+- 요청 시간 제한은 `KtorHttpTransport` 기본 클라이언트의 15초 하나입니다(`installRequestTimeout`). 연결·소켓 시간 제한은 따로 두지 않고 엔진 기본값을 따릅니다.
 - `vite.config.ts`가 Ktor JS의 `import('ws')`를 빈 모듈로 바꿉니다. 웹 샘플이 WebSocket을 쓰면 `ws`를 의존성으로 받습니다(`shortcut:` 주석).
 - 웹 Vitest는 jsdom 한계 때문에 두 가지를 테스트 파일 안에서만 채웁니다. 전역 `AbortController`를 Node 것으로 되돌리고(Node `fetch`가 jsdom signal을 거부), `Blob.text()`를 `FileReader`로 채웁니다. 실제 브라우저 경로는 `todo-data`의 `jsBrowserTest`(ChromeHeadless)와 Tauri에서 확인했습니다.
 - `todo-data`의 브라우저 테스트 서버(`karma.config.d/cross-origin-api.js`)는 고정 포트 47821을 씁니다(`TODO_API_TEST_PORT`로 바꿈). Node(`jsNodeTest`)에서는 이 테스트가 아무것도 하지 않습니다.
