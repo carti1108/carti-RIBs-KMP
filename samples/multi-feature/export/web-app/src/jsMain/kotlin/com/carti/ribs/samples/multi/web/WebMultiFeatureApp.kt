@@ -2,21 +2,25 @@
 
 package com.carti.ribs.samples.multi.web
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.ViewControllable
 import com.carti.ribs.ViewHost
-import com.carti.ribs.samples.multi.login.LoginPresentableListener
+import com.carti.ribs.samples.multi.login.LoginViewAction
 import com.carti.ribs.samples.multi.login.LoginViewContract
 import com.carti.ribs.samples.multi.login.LoginViewState
 import com.carti.ribs.samples.multi.root.MultiFeatureApp
 import com.carti.ribs.samples.multi.root.RootDependency
-import com.carti.ribs.samples.multi.root.RootViewControllable
-import com.carti.ribs.samples.multi.settings.SettingsPresentableListener
+import com.carti.ribs.samples.multi.root.RootSlot
+import com.carti.ribs.samples.multi.root.RootViewAction
+import com.carti.ribs.samples.multi.root.RootViewContract
+import com.carti.ribs.samples.multi.root.RootViewState
+import com.carti.ribs.samples.multi.settings.SettingsViewAction
 import com.carti.ribs.samples.multi.settings.SettingsViewContract
 import com.carti.ribs.samples.multi.settings.SettingsViewState
-import com.carti.ribs.samples.multi.signup.SignupPresentableListener
+import com.carti.ribs.samples.multi.signup.SignupViewAction
 import com.carti.ribs.samples.multi.signup.SignupViewContract
 import com.carti.ribs.samples.multi.signup.SignupViewState
-import com.carti.ribs.samples.multi.todo.TodoPresentableListener
+import com.carti.ribs.samples.multi.todo.TodoViewAction
 import com.carti.ribs.samples.multi.todo.TodoViewContract
 import com.carti.ribs.samples.multi.todo.TodoViewState
 import com.carti.ribs.web.ScreenSlot
@@ -41,9 +45,9 @@ class WebMultiFeatureApp(todoBaseUrl: String) {
 
     fun start() {
         app.start(
-            object : ViewHost<RootViewControllable> {
-                override fun show(view: RootViewControllable) = rootSlot.show(view as WebRootView)
-                override fun hide(view: RootViewControllable) = rootSlot.hide(view as WebRootView)
+            object : ViewHost<RootViewContract> {
+                override fun show(view: RootViewContract) = rootSlot.show(view as WebRootView)
+                override fun hide(view: RootViewContract) = rootSlot.hide(view as WebRootView)
             },
         )
     }
@@ -54,7 +58,7 @@ class WebMultiFeatureApp(todoBaseUrl: String) {
 }
 
 private class WebAppComponent : RootDependency {
-    override fun makeRootView(): RootViewControllable = WebRootView()
+    override fun makeRootView(): RootViewContract = WebRootView()
     override fun makeLoginView(): LoginViewContract = WebLoginView()
     override fun makeSignupView(): SignupViewContract = WebSignupView()
     override fun makeTodoView(): TodoViewContract = WebTodoView()
@@ -65,15 +69,41 @@ private fun ViewControllable.asWeb(): WebViewControllable =
     this as? WebViewControllable ?: error("${this::class.simpleName} is not a WebViewControllable")
 
 @JsExport
-class WebRootView : RootViewControllable, WebViewControllable {
+class WebRootView : RootViewContract, WebViewControllable {
     override val screenKey: String = "root"
     val slot: ScreenSlot = ScreenSlot()
+    private var main: WebViewControllable? = null
+    private var overlay: WebViewControllable? = null
 
     @JsExport.Ignore
-    override fun showScreen(screen: ViewControllable) = slot.show(screen.asWeb())
+    override var actions: ActionListener<RootViewAction>? = null
 
     @JsExport.Ignore
-    override fun hideScreen(screen: ViewControllable) = slot.hide(screen.asWeb())
+    override fun render(state: RootViewState) = Unit
+
+    /** React 슬롯 하나에 overlay(설정)가 있으면 그것을, 없으면 main을 보인다. */
+    @JsExport.Ignore
+    override fun show(child: ViewControllable, slot: RootSlot) {
+        val view = child.asWeb()
+        when (slot) {
+            RootSlot.main -> main = view
+            RootSlot.overlay -> overlay = view
+        }
+        showTop()
+    }
+
+    @JsExport.Ignore
+    override fun hide(child: ViewControllable) {
+        val view = child.asWeb()
+        if (main === view) main = null
+        if (overlay === view) overlay = null
+        slot.hide(view)
+        showTop()
+    }
+
+    private fun showTop() {
+        (overlay ?: main)?.let(slot::show)
+    }
 }
 
 @JsExport
@@ -82,14 +112,14 @@ class WebLoginView : LoginViewContract, WebViewControllable {
     val store: ViewStore<LoginViewState> = ViewStore(LoginViewState())
 
     @JsExport.Ignore
-    override var listener: LoginPresentableListener? = null
+    override var actions: ActionListener<LoginViewAction>? = null
 
     fun login(rawName: String) {
-        listener?.didTapLogin(rawName)
+        actions?.onAction(LoginViewAction.LoginTapped(rawName))
     }
 
     fun signup() {
-        listener?.didTapSignup()
+        actions?.onAction(LoginViewAction.SignupTapped)
     }
 
     @JsExport.Ignore
@@ -102,14 +132,14 @@ class WebSignupView : SignupViewContract, WebViewControllable {
     val store: ViewStore<SignupViewState> = ViewStore(SignupViewState())
 
     @JsExport.Ignore
-    override var listener: SignupPresentableListener? = null
+    override var actions: ActionListener<SignupViewAction>? = null
 
     fun signup(rawName: String) {
-        listener?.didTapSignup(rawName)
+        actions?.onAction(SignupViewAction.SignupTapped(rawName))
     }
 
     fun cancel() {
-        listener?.didTapCancel()
+        actions?.onAction(SignupViewAction.CancelTapped)
     }
 
     @JsExport.Ignore
@@ -122,28 +152,28 @@ class WebTodoView : TodoViewContract, WebViewControllable {
     val store: ViewStore<TodoViewState> = ViewStore(TodoViewState(userName = "", items = emptyArray(), isLoading = false, errorMessage = null, notice = null))
 
     @JsExport.Ignore
-    override var listener: TodoPresentableListener? = null
+    override var actions: ActionListener<TodoViewAction>? = null
 
     fun toggle(id: Int) {
-        listener?.didToggle(id)
+        actions?.onAction(TodoViewAction.ToggleTapped(id))
     }
 
     fun openSettings() {
-        listener?.didTapSettings()
+        actions?.onAction(TodoViewAction.SettingsTapped)
     }
 
     fun retry() {
-        listener?.didTapRetry()
+        actions?.onAction(TodoViewAction.RetryTapped)
     }
 
     /** React 뷰가 클립보드에 쓴 결과(ADR-0016). */
     fun copied(succeeded: Boolean) {
-        listener?.didCopyList(succeeded)
+        actions?.onAction(TodoViewAction.ListCopied(succeeded))
     }
 
     /** React 뷰가 고르거나 끌어다 놓은 파일의 앞부분 텍스트(ADR-0016). */
     fun fileReceived(name: String, text: String) {
-        listener?.didReceiveFile(name, text)
+        actions?.onAction(TodoViewAction.FileReceived(name, text))
     }
 
     @JsExport.Ignore
@@ -156,14 +186,14 @@ class WebSettingsView : SettingsViewContract, WebViewControllable {
     val store: ViewStore<SettingsViewState> = ViewStore(SettingsViewState(userName = ""))
 
     @JsExport.Ignore
-    override var listener: SettingsPresentableListener? = null
+    override var actions: ActionListener<SettingsViewAction>? = null
 
     fun logout() {
-        listener?.didTapLogout()
+        actions?.onAction(SettingsViewAction.LogoutTapped)
     }
 
     fun close() {
-        listener?.didTapClose()
+        actions?.onAction(SettingsViewAction.CloseTapped)
     }
 
     @JsExport.Ignore
