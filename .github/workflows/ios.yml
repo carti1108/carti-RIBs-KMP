@@ -1,4 +1,4 @@
-# iOS: Kotlin 프레임워크(LoginChannel), 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 채널 샘플 앱 빌드.
+# iOS: Kotlin 프레임워크(LoginChannel, MultiFeatureChannel), 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 채널 샘플 앱 두 개 빌드.
 # UI 테스트는 CI에서 돌리지 않는다. ci.yml과 나눠 두어 iOS를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
 # Swift 코드, iOS 샘플, Swift에 노출되는 공유 Kotlin 코드, 빌드 설정이 바뀔 때만 돈다.
 name: iOS
@@ -19,6 +19,9 @@ on:
       - 'samples/login-shared/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
+      - 'samples/multi-feature/**'
+      - '!samples/multi-feature/android-app/**'
+      - '!samples/multi-feature/export/web-app/**'
       - '!**/*.md'
   pull_request:
     paths:
@@ -34,6 +37,9 @@ on:
       - 'samples/login-shared/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
+      - 'samples/multi-feature/**'
+      - '!samples/multi-feature/android-app/**'
+      - '!samples/multi-feature/export/web-app/**'
       - '!**/*.md'
   workflow_dispatch:
 
@@ -68,6 +74,7 @@ jobs:
         run: >-
           ./gradlew
           :samples:login-channel:assembleLoginChannelDebugXCFramework
+          :samples:multi-feature:export:ios-channel:assembleMultiFeatureChannelDebugXCFramework
       # 라이브러리 공통 테스트를 Kotlin/Native에서 돌린다. Linux(ci.yml)와 Windows에서는 Native 테스트가 건너뛰어진다.
       - name: Kotlin/Native 테스트(macOS)
         run: ./gradlew :ribs-core:macosArm64Test :ribs-testing:macosArm64Test :ribs-channel:macosArm64Test
@@ -85,3 +92,8 @@ jobs:
         run: |
           tuist generate --no-open
           xcodebuild build -workspace LoginChannelSample.xcworkspace -scheme LoginChannelSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
+      - name: multi-feature 채널 앱 빌드
+        working-directory: samples/multi-feature/ios-channel
+        run: |
+          tuist generate --no-open
+          xcodebuild build -workspace MultiFeatureChannelSample.xcworkspace -scheme MultiFeatureChannelSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
