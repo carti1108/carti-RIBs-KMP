@@ -104,6 +104,45 @@ class ChannelViewTest {
         assertFailsWith<IllegalArgumentException> { ChannelViewHost.show(object : ViewControllable {}) }
     }
 
+    @Test
+    fun hidingAViewClosesTheChildViewsItShowed() {
+        val root = RootChannelView(channel)
+        ChannelViewHost.show(root)
+        val container = ContainerChannelView(channel, "Container")
+        val counter = activeCounter()
+        root.showMain(container)
+        container.showMain(counter)
+        sent.clear()
+
+        root.hideMain(container)
+
+        assertEquals(listOf<ChannelMessage>(ChannelMessage.Unmount(counter.screen.screenId), ChannelMessage.Unmount(container.screen.screenId)), sent)
+        assertFailsWith<IllegalStateException>("the child view was closed with its parent") { counter.render(CounterViewState(1)) }
+    }
+
+    @Test
+    fun aChildMovedToAnotherParentIsNotClosedWithTheOldOne() {
+        val root = RootChannelView(channel)
+        ChannelViewHost.show(root)
+        val old = ContainerChannelView(channel, "Old")
+        val new = ContainerChannelView(channel, "New")
+        val counter = activeCounter()
+        root.showMain(old)
+        old.showMain(counter)
+        new.showMain(counter)
+
+        root.hideMain(old)
+
+        counter.render(CounterViewState(2))
+        assertTrue(ChannelMessage.Unmount(counter.screen.screenId) in sent, "moved away from the old parent")
+    }
+
+    private fun activeCounter(): CounterChannelView = CounterChannelView(channel).apply {
+        listener = object : CounterPresentableListener {
+            override fun didTapIncrement() = Unit
+        }
+    }
+
     private fun render(screenId: String, count: Int): ChannelMessage =
         ChannelMessage.Render(screenId, Wire.encodeToJsonElement(CounterViewState.serializer(), CounterViewState(count)))
 }
@@ -213,4 +252,16 @@ private class SingleDispatcher(dispatcher: CoroutineDispatcher) : RibDispatchers
     override val MainImmediate: CoroutineDispatcher = dispatcher
     override val Default: CoroutineDispatcher = dispatcher
     override val Unconfined: CoroutineDispatcher = dispatcher
+}
+
+/** 자식 하나를 `main` 슬롯에 두는 중간 화면. 리스너가 없어 처음부터 활성이다. */
+private class ContainerChannelView(channel: WireChannel, feature: String) :
+    ChannelView<RootViewState, RootViewAction>(channel, feature, RootViewState.serializer(), RootViewAction.serializer()) {
+    init {
+        setActive(true)
+    }
+
+    override fun onAction(action: RootViewAction) = Unit
+
+    fun showMain(child: ViewControllable) = showChild(child, "main")
 }

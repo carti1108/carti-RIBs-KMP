@@ -16,6 +16,8 @@ import kotlinx.serialization.SerializationStrategy
  * - 액션: 셸에서 온 액션은 [onAction]으로 와서, 구현이 리스너 메서드로 바꾼다.
  *
  * 숨긴 뷰는 화면을 닫으므로 다시 보일 수 없다. 다시 붙일 때는 Builder로 새로 만든다.
+ * 뷰를 닫으면 그 뷰가 [showChild]로 보인 자식 뷰도 함께 닫는다. 부모 뷰를 버리면 그 아래 RIB 트리도 버리기 때문이다
+ * (예: 로그아웃이 LoggedIn을 트리째 떼면 목록·상세 뷰를 따로 숨기지 않는다). 다른 부모로 옮긴 자식은 옛 부모와 함께 닫지 않는다.
  * 한 스레드(메인)에서만 쓴다.
  */
 public abstract class ChannelView<S, A>(
@@ -26,6 +28,10 @@ public abstract class ChannelView<S, A>(
 ) : ViewControllable {
     @Suppress("LeakingThis")
     public val screen: ChannelScreen<S> = channel.screen(feature, state, actions) { onAction(it) }
+
+    /** 이 뷰가 [showChild]로 보이고 아직 숨기지 않은 자식 뷰. 이 뷰를 닫을 때 함께 닫는다. */
+    private val children = mutableListOf<ChannelView<*, *>>()
+    private var parent: ChannelView<*, *>? = null
 
     /** 셸에서 온 이 화면의 액션. 화면이 올라가 있을 때만 온다. */
     protected abstract fun onAction(action: A)
@@ -41,12 +47,26 @@ public abstract class ChannelView<S, A>(
 
     /** 자식 뷰를 이 화면의 [slot]에 둔다. 슬롯은 이 계약이 선언한 이름(`WireSchema.Feature.slots`)이다. */
     protected fun showChild(child: ViewControllable, slot: String) {
-        channelView(child).screen.placeIn(screen.screenId, slot)
+        val view = channelView(child)
+        view.screen.placeIn(screen.screenId, slot)
+        if (view.parent !== this) {
+            view.parent?.children?.remove(view)
+            view.parent = this
+            children += view
+        }
     }
 
-    /** 자식 뷰를 빼고 그 화면을 닫는다. */
+    /** 자식 뷰를 빼고 그 화면과 그 아래 자식 뷰를 닫는다. */
     protected fun hideChild(child: ViewControllable) {
-        channelView(child).screen.close()
+        channelView(child).closeTree()
+    }
+
+    /** 자식 뷰부터 닫고 이 화면을 닫는다. 화면이 내려갈 때 `unmount`는 자식부터 깊은 순서로 나간다. */
+    internal fun closeTree() {
+        parent?.children?.remove(this)
+        parent = null
+        children.toList().forEach { it.closeTree() }
+        screen.close()
     }
 }
 
@@ -57,7 +77,7 @@ public object ChannelViewHost : ViewHost<ViewControllable> {
     }
 
     override fun hide(view: ViewControllable) {
-        channelView(view).screen.close()
+        channelView(view).closeTree()
     }
 }
 
