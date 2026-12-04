@@ -24,6 +24,15 @@ private class SwiftWriter(private val schema: Schema) {
         line("// 자동 생성: ribs-swift-gen, 스키마 version ${Schema.VERSION}. 고치지 말고 스키마에서 다시 만든다.")
         line("import Foundation")
         line("import RIBsKMPChannel")
+        line()
+        line("/// 이 스키마의 계약과 자식 슬롯. `ChannelStore(features: ChannelContract.features, send:)`에 넘긴다.")
+        line("public enum ChannelContract {")
+        line("    public static let features: [ChannelFeature] = [")
+        schema.features.forEach { feature ->
+            line("        ChannelFeature(name: ${quote(feature.name)}, slots: [${feature.slots.joinToString(", ", transform = ::quote)}]),")
+        }
+        line("    ]")
+        line("}")
         schema.features.forEach { feature ->
             line()
             line("// MARK: - ${feature.name}")

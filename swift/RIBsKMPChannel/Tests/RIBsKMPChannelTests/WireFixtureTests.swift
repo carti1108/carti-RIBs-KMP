@@ -82,12 +82,4 @@ struct WireFixtureTests {
 
         #expect(wire.jsonString() == #"[{"key":"-1","value":"a"},{"key":"9","value":"c"},{"key":"10","value":"b"}]"#)
     }
-
-    private func fixture(_ name: String) throws -> WireValue {
-        // swift/RIBsKMPChannel/Tests/RIBsKMPChannelTests/이 파일 → 레포 루트
-        let root = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        return try WireValue.parse(Data(contentsOf: root.appendingPathComponent("fixtures/wire/\(name)")))
-    }
 }

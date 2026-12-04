@@ -26,6 +26,25 @@ class SwiftGeneratorTest {
     }
 
     @Test
+    fun featuresAreListedWithTheirSlotsForTheChannelStore() {
+        val swift = SwiftGenerator.generate(
+            """{"version":3,"features":[{"name":"Root","stateType":"RootState","actionType":"RootAction","slots":["list","detail"],
+            "stateFields":[],"actions":[{"name":"close","params":[]}]}],"types":[]}""",
+        )
+
+        assertContains(
+            swift,
+            """
+            public enum ChannelContract {
+                public static let features: [ChannelFeature] = [
+                    ChannelFeature(name: "Root", slots: ["list", "detail"]),
+                ]
+            }
+            """.trimIndent(),
+        )
+    }
+
+    @Test
     fun enumWithoutRawValuesOrParamsIsANameStringUnlessItIsAShellError() {
         val mood = """{"name":"Mood","kind":"enum","rawType":null,"cases":[{"name":"calm","params":[]}]}"""
         val denied = """{"name":"StoreError","kind":"enum","rawType":null,"cases":[{"name":"denied","params":[]}]}"""
