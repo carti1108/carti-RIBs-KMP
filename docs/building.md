@@ -70,6 +70,75 @@ node -e "const fs=require('fs'),z=require('zlib');for(const f of fs.readdirSync(
 - 깨끗한 빌드가 짧은 이유는 `~/.konan`의 Kotlin/Native 의존성 캐시(표준 라이브러리, 코루틴 등)가 남아 있기 때문입니다. `~/.konan`까지 비운 첫 빌드는 이보다 깁니다. CI 첫 실행에서 두 타깃 빌드가 6분 52초, 캐시가 찬 두 번째 실행에서 1분 39초였습니다(`docs/handoff.md`).
 - 이 시간에는 Xcode의 Swift 빌드가 들어 있지 않습니다. 개발 중에 시뮬레이터 하나만 쓴다면 `linkDebugFrameworkIosSimulatorArm64`만 돌려 링크를 하나로 줄일 수 있습니다.
 
+## 채널 경로(ADR-0021) 실측
+
+2026-12-04, Mac에서 쟀습니다. Apple M1, RAM 8GB, macOS 27.0.1, Xcode 27.0, iPhone 17 시뮬레이터(iOS 26.0). 데몬 JVM은 Android Studio 내장 JBR 25입니다. `ribs-swift-gen`은 JDK 21 툴체인을 찾으므로, 이 Mac에서는 `-Porg.gradle.java.installations.paths=<JDK 21 경로>`를 함께 줬습니다. 비교 기준은 같은 RIB 트리(login-shared)를 Obj-C 헤더로 붙인 `samples/ios-login`입니다.
+
+### 시뮬레이터 흐름
+
+두 앱에서 같은 순서로 확인했습니다. 두 앱의 결과가 같습니다.
+
+| 단계 | ios-login | ios-login-channel |
+|---|---|---|
+| 이름 `kim` → 로그인 → "님, 환영합니다"와 할 일 3개 | 됨 | 됨 |
+| 할 일 탭 → 상세 → 완료 토글 → 뒤로 → 목록에 체크 표시 | 됨 | 됨 |
+| 로그아웃 → 로그인 화면 | 됨 | 됨 |
+| 이름 `fail` → "로그인에 실패했습니다" | 됨 | 됨 |
+| 빈 이름 → "이름을 입력하세요" | 됨 | 됨 |
+| 세션 초가 입력 없이 1초마다 오름 | 됨 | 됨 |
+
+- 약 0.8초 동안 보이는 로딩 표시는 스크린숏으로 잡지 못했습니다. 스크린숏 도구가 화면이 멈출 때까지 기다리기 때문입니다.
+- 앱을 막 띄운 직후 첫 키보드가 준비되기 전에 글자와 로그인 버튼을 빠르게 누르면, 글자가 늦게 들어가거나 빠져 빈 이름으로 로그인됩니다. 두 앱에서 똑같이 일어나며 채널 경로와 상관없습니다(셸이 보낸 액션을 로그로 확인했습니다).
+
+### XCFramework 헤더
+
+`ios-arm64` 슬라이스의 `Headers/*.h` 줄 수입니다.
+
+| 프레임워크 | 줄 | 바이트 |
+|---|---|---|
+| `LoginShared`(Obj-C 헤더 경로) | 1,834 | 111,555 |
+| `LoginChannel`(채널 경로) | 271 | 15,206 |
+
+- 채널 경로 헤더에는 `LoginChannelApp` 하나와 Kotlin 기본 타입만 나옵니다.
+- 두 헤더 모두 아래 render 실측용 생성자(`initialTodos`, `todoCount`)가 들어간 뒤의 값입니다. 넣기 전에는 1,824줄과 262줄이었습니다.
+
+### 증분 빌드
+
+위 "iOS 증분 빌드"와 같은 방법(데몬이 떠 있는 상태, 벽시계)입니다. 두 경로가 함께 의존하는 `login-shared` `LoggedOut.kt`의 private 오류 문구를 바꾸고 각자 XCFramework를 만들었습니다. 경로마다 따로 고쳐서, 매번 `login-shared`부터 다시 컴파일됩니다.
+
+- Obj-C 헤더 경로: `./gradlew :samples:login-shared:assembleLoginSharedDebugXCFramework`
+- 채널 경로: `./gradlew :samples:login-channel:assembleLoginChannelDebugXCFramework`
+
+| 시나리오 | Obj-C 헤더 경로 | 채널 경로 | 차이 |
+|---|---|---|---|
+| 변경 없음 | 2.0초 | 1.6초 | -0.4초 |
+| 피처 본문 1회차 | 13.5초 | 13.9초 | +0.4초 |
+| 피처 본문 2회차 | 11.7초 | 11.9초 | +0.2초 |
+| 피처 본문 3회차 | 12.1초 | 12.3초 | +0.2초 |
+
+- 채널 경로는 `login-channel` 모듈 하나를 더 컴파일하지만 늘어난 시간은 0.2~0.4초입니다. 기준(3초 이내)에 듭니다.
+- 화면 계약을 바꿨을 때만 Swift 생성 단계가 더 돕니다. `login-channel` 본문을 고치고 `:samples:login-channel:generateLoginSwift`를 돌리면(JVM 컴파일, 스키마, Swift 생성) 2.5~3.5초, 생성만 다시 돌리면 1.5~1.8초였습니다. 이 단계는 XCFramework 빌드와 따로 돕니다.
+
+### render 비용
+
+Todo 100개, Debug 빌드, 20회입니다. 조건의 "multi-feature Todo 목록" 대신 같은 모양의 로그인 샘플 목록으로 쟀습니다.
+
+| 구간 | 중앙값 | 최댓값 |
+|---|---|---|
+| 전체: 완료 토글 액션 보내기부터 돌아올 때까지 | 3.39ms | 6.79ms |
+| 셸 몫: `ChannelStore.receive` + `TodoListViewState` 디코딩 | 1.62ms | 2.94ms |
+
+- 전체 구간에는 액션 처리, 상세 화면 render, 목록 100개의 인코딩·전달·디코딩이 모두 들어 있습니다. render 한 번보다 큰 값입니다. 목록 render는 액션이 끝날 때 한 번 나가므로(`docs/wire-format.md` "채널") 같은 `send` 호출 안에서 끝납니다. 계측 코드는 이를 확인하고, 목록 render가 정확히 한 번 오지 않은 회차는 버립니다.
+- 20회 중 6회가 4ms를 넘었습니다. 첫 회차(6.79ms)는 데워지기 전 값입니다. ADR-0021은 중앙값으로 판정했습니다.
+- 재는 방법: `ios-login-channel` Debug 빌드를 실행 인자 `-renderBenchmarkTodos 100`으로 띄우고, 로그인 → 할 일 하나 → "완료로 표시"를 20번 누릅니다. 결과는 `os.Logger` 서브시스템 `RenderBenchmark`로 나옵니다(`Sources/RenderBenchmark.swift`).
+
+```bash
+xcrun simctl launch booted com.carti.ribs.samples.loginchannel -renderBenchmarkTodos 100
+xcrun simctl spawn booted log stream --level info --predicate 'subsystem == "RenderBenchmark"'
+```
+
+- 공유 SwiftUI 목록 뷰에 스크롤이 없어 100개는 화면 밖으로 넘칩니다. 측정에는 영향이 없습니다.
+
 ## Windows 호스트에서 되는 범위
 
 2026-11-26, 위와 같은 PC에서 확인했습니다(이슈 #6의 8번).

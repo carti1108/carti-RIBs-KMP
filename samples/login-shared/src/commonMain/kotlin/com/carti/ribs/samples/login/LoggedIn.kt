@@ -52,6 +52,8 @@ interface LoggedInViewContract : LoggedInPresentable, LoggedInViewControllable
 
 /** 자식(목록·상세)의 뷰는 이 RIB이 만들 수 없으므로 부모에게서 받아 넘긴다. */
 interface LoggedInDependency : Dependency {
+    /** 로그인할 때 만드는 [TodoStore]의 처음 목록. */
+    val initialTodos: List<Todo>
     fun makeLoggedInView(): LoggedInViewContract
     fun makeTodoListView(): TodoListViewContract
     fun makeTodoDetailView(): TodoDetailViewContract
@@ -66,7 +68,7 @@ class LoggedInComponent(dependency: LoggedInDependency) :
     Component<LoggedInDependency>(dependency), TodoListDependency, TodoDetailDependency {
     override fun makeTodoListView(): TodoListViewContract = dependency.makeTodoListView()
     override fun makeTodoDetailView(): TodoDetailViewContract = dependency.makeTodoDetailView()
-    override val todoStore: TodoStore by shared { TodoStore() }
+    override val todoStore: TodoStore by shared { TodoStore(dependency.initialTodos) }
 }
 
 class LoggedInBuilder(dependency: LoggedInDependency) : Builder<LoggedInDependency>(dependency) {

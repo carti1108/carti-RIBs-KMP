@@ -9,8 +9,10 @@ import com.carti.ribs.samples.login.LoggedOutViewContract
 import com.carti.ribs.samples.login.LoginApp
 import com.carti.ribs.samples.login.RootDependency
 import com.carti.ribs.samples.login.RootViewControllable
+import com.carti.ribs.samples.login.Todo
 import com.carti.ribs.samples.login.TodoDetailViewContract
 import com.carti.ribs.samples.login.TodoListViewContract
+import com.carti.ribs.samples.login.TodoStore
 
 /**
  * 채널로 그리는 로그인 샘플의 진입점(ADR-0021). 셸은 이 클래스만 본다.
@@ -19,9 +21,21 @@ import com.carti.ribs.samples.login.TodoListViewContract
  * - 셸 → 코어: [send]로 셸의 메시지를 넘긴다.
  * - [start]·[stop]으로 RIB 트리를 시작하고 끝낸다. 모두 메인 스레드에서 부른다(ADR-0005).
  */
-class LoginChannelApp(authDelayMillis: Long = DEFAULT_AUTH_DELAY_MILLIS, onMessage: (String) -> Unit) {
+class LoginChannelApp private constructor(authDelayMillis: Long, initialTodos: List<Todo>, onMessage: (String) -> Unit) {
     private val channel = WireChannel(onMessage)
-    private val app: LoginApp = LoginApp(ChannelRootDependency(channel, DelayedAuthService(authDelayMillis)) { handleBackPress() })
+    private val app: LoginApp =
+        LoginApp(ChannelRootDependency(channel, DelayedAuthService(authDelayMillis)) { handleBackPress() }, initialTodos)
+
+    constructor(authDelayMillis: Long = DEFAULT_AUTH_DELAY_MILLIS, onMessage: (String) -> Unit) :
+        this(authDelayMillis, TodoStore.SAMPLE_TODOS, onMessage)
+
+    /**
+     * 할 일 목록을 `할 일 1`부터 [todoCount]개로 채운다. render 비용 실측(ADR-0021, `docs/building.md`)에 쓴다.
+     * @throws IllegalArgumentException [todoCount]가 1보다 작을 때.
+     */
+    @Throws(IllegalArgumentException::class)
+    constructor(authDelayMillis: Long, todoCount: Int, onMessage: (String) -> Unit) :
+        this(authDelayMillis, numberedTodos(todoCount), onMessage)
 
     fun start() {
         app.start(ChannelViewHost)
@@ -45,6 +59,11 @@ class LoginChannelApp(authDelayMillis: Long = DEFAULT_AUTH_DELAY_MILLIS, onMessa
     companion object {
         /** 샘플 로그인 지연. 이름이 `fail`이면 실패한다. */
         const val DEFAULT_AUTH_DELAY_MILLIS: Long = 800
+
+        private fun numberedTodos(count: Int): List<Todo> {
+            require(count > 0) { "todoCount must be positive: $count" }
+            return List(count) { index -> Todo(index + 1L, "할 일 ${index + 1}", isDone = false) }
+        }
     }
 }
 

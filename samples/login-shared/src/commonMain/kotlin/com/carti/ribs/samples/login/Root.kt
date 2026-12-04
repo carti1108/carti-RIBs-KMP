@@ -27,7 +27,7 @@ interface RootDependency : Dependency {
     fun makeTodoDetailView(): TodoDetailViewContract
 }
 
-class RootComponent(dependency: RootDependency) :
+class RootComponent(dependency: RootDependency, override val initialTodos: List<Todo>) :
     Component<RootDependency>(dependency), LoggedOutDependency, LoggedInDependency {
     override val authService: AuthService get() = dependency.authService
     override fun makeLoggedOutView(): LoggedOutViewContract = dependency.makeLoggedOutView()
@@ -36,9 +36,9 @@ class RootComponent(dependency: RootDependency) :
     override fun makeTodoDetailView(): TodoDetailViewContract = dependency.makeTodoDetailView()
 }
 
-class RootBuilder(dependency: RootDependency) : Builder<RootDependency>(dependency) {
+class RootBuilder(dependency: RootDependency, private val initialTodos: List<Todo>) : Builder<RootDependency>(dependency) {
     fun build(): RootRouter {
-        val component = RootComponent(dependency)
+        val component = RootComponent(dependency, initialTodos)
         return RootRouter(
             interactor = RootInteractor(),
             view = dependency.makeRootView(),

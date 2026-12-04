@@ -1,5 +1,5 @@
 ### ADR-0006 Swift 연동은 뷰 인터페이스 호출로 하고 Flow 브리지 도구를 쓰지 않는다
-- 상태: 채택
+- 상태: 대체됨 (→ ADR-0021)
 - 날짜: 2026-11-10
 - 배경: ADR-0002에서 Rx 대신 코루틴/Flow를 쓰기로 하면서, Swift가 Flow를 받으려면 브리지가 따로 필요하다는 비용을 남겼다. M2(xcframework, SwiftUI 샘플)를 시작하기 전에 Kotlin 상태를 Swift 화면에 어떻게 전달할지 정해야 한다.
 - 결정: 공유 코드가 Swift에 Flow나 suspend 함수를 노출하지 않는다. 상태는 공유 코드의 Presenter/Interactor가 Kotlin에 정의한 뷰 인터페이스의 메서드를 호출해 전달하고, 사용자 입력은 Swift가 공유 코드의 리스너 인터페이스를 호출해 전달한다. 뷰 인터페이스의 구현은 플랫폼(SwiftUI/UIKit)이 맡고 DI로 주입한다(ADR-0004의 플랫폼 어댑터).

@@ -15,6 +15,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** login-shared RIB 트리를 채널 메시지만으로 끝까지 돌린다(ADR-0021, ADR-0026). 셸은 받은 메시지를 문자열 한 줄로 기록한다. */
@@ -105,6 +106,31 @@ class LoginChannelAppTest {
 
         assertEquals(listOf("unmount 4", "unmount 3"), log.take(2))
         assertTrue(log.any { it.matches(Regex("mount \\d+ LoggedOut 1/content")) }, "$log")
+    }
+
+    @Test
+    fun todoCountFillsTheListWithNumberedTodos() = runTest(dispatcher) {
+        val renders = mutableListOf<ChannelMessage.Render>()
+        val measured = LoginChannelApp(authDelayMillis = 0, todoCount = 100) { message ->
+            (ChannelMessage.decode(message) as? ChannelMessage.Render)?.let { renders += it }
+        }
+        try {
+            measured.start()
+            runCurrent()
+            measured.send("""{"v":1,"op":"action","screenId":"2","action":{"kind":"loginTapped","rawName":"kim"}}""")
+            runCurrent()
+
+            val todos = renders.last { it.screenId == "4" }.state.jsonObject.getValue("todos").jsonArray
+            assertEquals(100, todos.size)
+            assertEquals("할 일 100", todos.last().jsonObject.getValue("title").jsonPrimitive.content)
+        } finally {
+            measured.stop()
+        }
+    }
+
+    @Test
+    fun todoCountMustBePositive() {
+        assertFailsWith<IllegalArgumentException> { LoginChannelApp(authDelayMillis = 0, todoCount = 0) {} }
     }
 
     @Test

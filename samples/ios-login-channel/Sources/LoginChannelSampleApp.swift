@@ -30,10 +30,20 @@ final class ChannelHost {
         self.link = link
         store = ChannelStore(features: ChannelContract.features) { message in link.toCore(message) }
         link.store = store
-        link.core = LoginChannelApp(authDelayMillis: Self.loginDelayMillis) { message in
-            // 코어는 메인 스레드에서만 보낸다(ADR-0005).
-            MainActor.assumeIsolated { link.toShell(message) }
+        // 코어는 메인 스레드에서만 보낸다(ADR-0005).
+        let onMessage: (String) -> Void = { message in MainActor.assumeIsolated { link.toShell(message) } }
+        #if DEBUG
+        if let todoCount = RenderBenchmark.todoCount {
+            do {
+                link.core = try LoginChannelApp(authDelayMillis: Self.loginDelayMillis, todoCount: Int32(todoCount), onMessage: onMessage)
+                link.benchmark = RenderBenchmark()
+                return
+            } catch {
+                assertionFailure("render benchmark disabled: \(error)")
+            }
         }
+        #endif
+        link.core = LoginChannelApp(authDelayMillis: Self.loginDelayMillis, onMessage: onMessage)
     }
 
     func start() {
@@ -47,8 +57,29 @@ final class ChannelHost {
 private final class ChannelLink {
     var core: LoginChannelApp?
     weak var store: ChannelStore?
+    #if DEBUG
+    var benchmark: RenderBenchmark?
+    #endif
 
     func toCore(_ message: String) {
+        #if DEBUG
+        if let benchmark {
+            return benchmark.measureAction(message) { deliverToCore(message) }
+        }
+        #endif
+        deliverToCore(message)
+    }
+
+    func toShell(_ message: String) {
+        #if DEBUG
+        if let benchmark, let store {
+            return benchmark.measureReceive(message, store: store) { deliverToShell(message) }
+        }
+        #endif
+        deliverToShell(message)
+    }
+
+    private func deliverToCore(_ message: String) {
         do {
             try core?.send(message: message)
         } catch {
@@ -56,7 +87,7 @@ private final class ChannelLink {
         }
     }
 
-    func toShell(_ message: String) {
+    private func deliverToShell(_ message: String) {
         do {
             try store?.receive(message)
         } catch {
