@@ -1,3 +1,7 @@
+public abstract interface class com/carti/ribs/ActionListener {
+	public abstract fun onAction (Ljava/lang/Object;)V
+}
+
 public abstract interface class com/carti/ribs/Buildable {
 }
 
@@ -232,6 +236,17 @@ public abstract class com/carti/ribs/SimpleComponentizedBuilder : com/carti/ribs
 	protected abstract fun buildRouter (Ljava/lang/Object;)Ljava/lang/Object;
 	public synthetic fun buildRouter (Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
 	protected final fun buildRouter (Ljava/lang/Object;Lkotlin/Unit;)Ljava/lang/Object;
+}
+
+public abstract interface class com/carti/ribs/SlotView : com/carti/ribs/StateView {
+	public abstract fun hide (Lcom/carti/ribs/ViewControllable;)V
+	public abstract fun show (Lcom/carti/ribs/ViewControllable;Ljava/lang/Enum;)V
+}
+
+public abstract interface class com/carti/ribs/StateView : com/carti/ribs/Presentable, com/carti/ribs/ViewControllable {
+	public abstract fun getActions ()Lcom/carti/ribs/ActionListener;
+	public abstract fun render (Ljava/lang/Object;)V
+	public abstract fun setActions (Lcom/carti/ribs/ActionListener;)V
 }
 
 public abstract interface class com/carti/ribs/ViewControllable {

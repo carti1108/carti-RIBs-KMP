@@ -1,5 +1,5 @@
 ### ADR-0026 채널로 그리는 RIB 뷰는 공유 코드가 `ChannelView`를 상속해 뷰 계약을 구현한다
-- 상태: 채택
+- 상태: 채택 (결정 2·4는 ADR-0027이 대체)
 - 날짜: 2026-12-04
 - 배경:
   - RIB 뷰는 `Dependency.makeXxxView()`가 돌려주는 뷰 계약(`XxxPresentable`·`XxxViewControllable`) 구현이다. 지금은 플랫폼(Swift·Compose·React)이 구현한다(ADR-0006, ADR-0011).
