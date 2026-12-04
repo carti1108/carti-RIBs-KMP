@@ -1,5 +1,9 @@
 package com.carti.ribs.samples.multi.root
 
+import com.carti.ribs.samples.multi.login.LoginViewAction
+import com.carti.ribs.samples.multi.settings.SettingsViewAction
+import com.carti.ribs.samples.multi.signup.SignupViewAction
+import com.carti.ribs.samples.multi.todo.TodoViewAction
 import com.carti.ribs.RibCoroutinesConfig
 import com.carti.ribs.samples.multi.securestorage.SecureReadResult
 import com.carti.ribs.samples.multi.securestorage.SecureStorage
@@ -87,21 +91,21 @@ class SavedSessionTest {
     fun loginAndSignupSaveNameAndLogoutDeletesIt() {
         startLoggedOut()
 
-        (views.root.current as FakeLoginView).listener!!.didTapLogin(" kim ")
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped(" kim "))
         dispatcher.scheduler.runCurrent()
         val save = recorder.next<Write>()
         assertEquals(Write(SavedSession.USER_NAME_KEY, "kim"), save.request)
         answer { save.respond(SecureWriteResult.Done) }
         assertIs<FakeTodoView>(views.root.current)
 
-        (views.root.current as FakeTodoView).listener!!.didTapSettings()
-        (views.root.current as FakeSettingsView).listener!!.didTapLogout()
+        (views.root.current as FakeTodoView).actions!!.onAction(TodoViewAction.SettingsTapped)
+        (views.root.current as FakeSettingsView).actions!!.onAction(SettingsViewAction.LogoutTapped)
         dispatcher.scheduler.runCurrent()
         answer { recorder.next<Delete>().respond(SecureWriteResult.Done) }
         assertIs<FakeLoginView>(views.root.current)
 
-        (views.root.current as FakeLoginView).listener!!.didTapSignup()
-        (views.root.current as FakeSignupView).listener!!.didTapSignup("lee")
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
+        (views.root.current as FakeSignupView).actions!!.onAction(SignupViewAction.SignupTapped("lee"))
         dispatcher.scheduler.runCurrent()
         answer { recorder.next<Write>().respond(SecureWriteResult.Done) }
 
@@ -121,7 +125,7 @@ class SavedSessionTest {
     fun failedSaveKeepsUserInTodo() {
         startLoggedOut()
 
-        (views.root.current as FakeLoginView).listener!!.didTapLogin("kim")
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped("kim"))
         dispatcher.scheduler.runCurrent()
         answer { recorder.next<Write>().fail(SecureStorageException("disk full")) }
 

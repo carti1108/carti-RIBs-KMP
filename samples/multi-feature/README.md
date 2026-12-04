@@ -9,10 +9,8 @@ data/todo-data        todo-api의 TodoRepository 구현. HttpTransport(Ktor), Be
 data/secure-storage   보안 저장소 셸 기능(SecureStorage)과 Swift 콜백 어댑터. iOS export에 들어간다
 data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS export에 넣지 않는다
 app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp, LoginDemoApp
-export/ios-app        코드 없이 export 설정만. AppShared.xcframework 하나로 묶는다
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
-ios/                  Tuist. Swift 피처 모듈 4개 + 앱 + LoginDemo
 ```
 
 화면 흐름: 로그인 ⇄ 가입 → 할 일 → 설정(할 일 위에 겹침) → 로그아웃. 설정을 닫으면 할 일 RIB이 붙어 있던 그대로 돌아옵니다.
@@ -45,12 +43,9 @@ cd samples/multi-feature/export/web-app/react
 npm install && npm run kotlin && npm test   # Windows에서는 npm run kotlin 대신 그 안의 gradlew 태스크를 직접 실행
 
 npm run build && cd ../tauri && npm ci && npx tauri build --no-bundle   # 웹 번들(react/dist)을 Tauri 웹뷰로. docs/building.md "Tauri"
-
-./gradlew :samples:multi-feature:export:ios-app:assembleAppSharedDebugXCFramework   # Mac
-cd samples/multi-feature/ios && tuist generate
 ```
 
-iOS는 `MultiFeatureSample`(전체 앱)과 `LoginDemo`(로그인 피처만) 스킴이 있습니다. LoginDemo는 LoginFeature만 빌드하므로 다른 Swift 피처를 고쳐도 다시 빌드하지 않습니다. Kotlin 쪽은 둘 다 같은 `AppShared`를 씁니다.
+iOS 앱은 뷰 계약을 상태·액션·슬롯 계약(ADR-0027)으로 옮기면서 Obj-C 헤더 경로 앱을 지웠습니다. 채널 경로 앱은 #41에서 다시 만듭니다.
 
 ## 확인 상태
 

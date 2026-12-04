@@ -1,20 +1,21 @@
 package com.carti.ribs.samples.multi.root
 
+import com.carti.ribs.ActionListener
 import com.carti.ribs.RibCoroutinesConfig
 import com.carti.ribs.RibDispatchersProvider
 import com.carti.ribs.ViewControllable
 import com.carti.ribs.ViewHost
-import com.carti.ribs.samples.multi.login.LoginPresentableListener
+import com.carti.ribs.samples.multi.login.LoginViewAction
 import com.carti.ribs.samples.multi.login.LoginViewContract
 import com.carti.ribs.samples.multi.login.LoginViewState
-import com.carti.ribs.samples.multi.settings.SettingsPresentableListener
+import com.carti.ribs.samples.multi.settings.SettingsViewAction
 import com.carti.ribs.samples.multi.settings.SettingsViewContract
 import com.carti.ribs.samples.multi.settings.SettingsViewState
-import com.carti.ribs.samples.multi.signup.SignupPresentableListener
+import com.carti.ribs.samples.multi.signup.SignupViewAction
 import com.carti.ribs.samples.multi.signup.SignupViewContract
 import com.carti.ribs.samples.multi.signup.SignupViewState
 import com.carti.ribs.samples.multi.todo.TodoItem
-import com.carti.ribs.samples.multi.todo.TodoPresentableListener
+import com.carti.ribs.samples.multi.todo.TodoViewAction
 import com.carti.ribs.samples.multi.todo.TodoRepository
 import com.carti.ribs.samples.multi.todo.TodoRepositoryException
 import com.carti.ribs.samples.multi.todo.TodoViewContract
@@ -66,7 +67,7 @@ class MultiFeatureAppTest {
     fun blankNameShowsErrorAndStaysOnLogin() {
         val login = views.root.current as FakeLoginView
 
-        login.listener!!.didTapLogin("  ")
+        login.actions!!.onAction(LoginViewAction.LoginTapped("  "))
 
         assertEquals(EMPTY_NAME_ERROR, login.state.errorMessage)
         assertIs<FakeLoginView>(views.root.current)
@@ -87,17 +88,17 @@ class MultiFeatureAppTest {
         val todo = login("kim")
         val id = todo.state!!.items.first().id
 
-        todo.listener!!.didToggle(id)
+        todo.actions!!.onAction(TodoViewAction.ToggleTapped(id))
 
         assertTrue(todo.state!!.items.first { it.id == id }.isDone)
     }
 
     @Test
     fun signupCancelReturnsToLogin() {
-        (views.root.current as FakeLoginView).listener!!.didTapSignup()
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
         val signup = assertIs<FakeSignupView>(views.root.current)
 
-        signup.listener!!.didTapCancel()
+        signup.actions!!.onAction(SignupViewAction.CancelTapped)
 
         assertIs<FakeLoginView>(views.root.current)
         assertEquals(1, views.root.screens.size)
@@ -105,20 +106,20 @@ class MultiFeatureAppTest {
 
     @Test
     fun signupWithNameShowsTodo() {
-        (views.root.current as FakeLoginView).listener!!.didTapSignup()
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
         val signup = views.root.current as FakeSignupView
 
-        signup.listener!!.didTapSignup("lee")
+        signup.actions!!.onAction(SignupViewAction.SignupTapped("lee"))
 
         assertEquals("lee", assertIs<FakeTodoView>(views.root.current).state!!.userName)
     }
 
     @Test
     fun signupBlankNameShowsError() {
-        (views.root.current as FakeLoginView).listener!!.didTapSignup()
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
         val signup = views.root.current as FakeSignupView
 
-        signup.listener!!.didTapSignup("")
+        signup.actions!!.onAction(SignupViewAction.SignupTapped(""))
 
         assertEquals(EMPTY_NAME_ERROR, signup.state.errorMessage)
         assertIs<FakeSignupView>(views.root.current)
@@ -128,14 +129,14 @@ class MultiFeatureAppTest {
     fun settingsCoversTodoAndCloseKeepsTodoState() {
         val todo = login("kim")
         val id = todo.state!!.items.first().id
-        todo.listener!!.didToggle(id)
+        todo.actions!!.onAction(TodoViewAction.ToggleTapped(id))
 
-        todo.listener!!.didTapSettings()
+        todo.actions!!.onAction(TodoViewAction.SettingsTapped)
         val settings = assertIs<FakeSettingsView>(views.root.current)
         assertEquals("kim", settings.state!!.userName)
         assertFalse(todo in views.root.screens)
 
-        settings.listener!!.didTapClose()
+        settings.actions!!.onAction(SettingsViewAction.CloseTapped)
 
         assertEquals(todo, views.root.current)
         assertTrue(todo.state!!.items.first { it.id == id }.isDone)
@@ -144,7 +145,7 @@ class MultiFeatureAppTest {
     @Test
     fun backPressClosesSettingsThenFallsThrough() {
         val todo = login("kim")
-        todo.listener!!.didTapSettings()
+        todo.actions!!.onAction(TodoViewAction.SettingsTapped)
 
         assertTrue(app.handleBackPress())
         assertEquals(todo, views.root.current)
@@ -153,7 +154,7 @@ class MultiFeatureAppTest {
 
     @Test
     fun backPressCancelsSignup() {
-        (views.root.current as FakeLoginView).listener!!.didTapSignup()
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
 
         assertTrue(app.handleBackPress())
         assertIs<FakeLoginView>(views.root.current)
@@ -162,20 +163,20 @@ class MultiFeatureAppTest {
     @Test
     fun logoutReturnsToLoginAndClearsScreens() {
         val todo = login("kim")
-        todo.listener!!.didTapSettings()
+        todo.actions!!.onAction(TodoViewAction.SettingsTapped)
         val settings = views.root.current as FakeSettingsView
 
-        settings.listener!!.didTapLogout()
+        settings.actions!!.onAction(SettingsViewAction.LogoutTapped)
 
         assertIs<FakeLoginView>(views.root.current)
         assertEquals(1, views.root.screens.size)
-        assertNull(todo.listener)
-        assertNull(settings.listener)
+        assertNull(todo.actions)
+        assertNull(settings.actions)
     }
 
     @Test
     fun todoShowsLoadingUntilRepositoryAnswers() {
-        (views.root.current as FakeLoginView).listener!!.didTapLogin("kim")
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped("kim"))
         val todo = views.root.current as FakeTodoView
 
         assertTrue(todo.state!!.isLoading)
@@ -198,7 +199,7 @@ class MultiFeatureAppTest {
         assertEquals(LOAD_ERROR, todo.state!!.errorMessage)
         assertTrue(todo.state!!.items.isEmpty())
 
-        todo.listener!!.didTapRetry()
+        todo.actions!!.onAction(TodoViewAction.RetryTapped)
         assertTrue(todo.state!!.isLoading)
         assertNull(todo.state!!.errorMessage)
         dispatcher.scheduler.advanceUntilIdle()
@@ -211,13 +212,13 @@ class MultiFeatureAppTest {
     fun copyResultIsShownAsNoticeAndClearedByNextAction() {
         val todo = login("kim")
 
-        todo.listener!!.didCopyList(succeeded = true)
+        todo.actions!!.onAction(TodoViewAction.ListCopied(succeeded = true))
         assertEquals(COPIED, todo.state!!.notice)
 
-        todo.listener!!.didCopyList(succeeded = false)
+        todo.actions!!.onAction(TodoViewAction.ListCopied(succeeded = false))
         assertEquals(COPY_FAILED, todo.state!!.notice)
 
-        todo.listener!!.didToggle(todo.state!!.items.first().id)
+        todo.actions!!.onAction(TodoViewAction.ToggleTapped(todo.state!!.items.first().id))
         assertNull(todo.state!!.notice)
     }
 
@@ -225,7 +226,7 @@ class MultiFeatureAppTest {
     fun receivedFileAddsTrimmedNonBlankLinesAfterExistingItems() {
         val todo = login("kim")
 
-        todo.listener!!.didReceiveFile("할일.txt", "  빨래 \r\n\n\t청소\n   \n")
+        todo.actions!!.onAction(TodoViewAction.FileReceived("할일.txt", "  빨래 \r\n\n\t청소\n   \n"))
 
         val items = todo.state!!.items.toList()
         assertEquals(listOf("우유 사기", "운동하기", "빨래", "청소"), items.map { it.title })
@@ -239,7 +240,7 @@ class MultiFeatureAppTest {
         val todo = login("kim")
         val lines = (1..105).joinToString("\n") { "항목 $it" }
 
-        todo.listener!!.didReceiveFile("많음.txt", lines)
+        todo.actions!!.onAction(TodoViewAction.FileReceived("많음.txt", lines))
 
         assertEquals(2 + 100, todo.state!!.items.size)
         assertEquals("항목 100", todo.state!!.items.last().title)
@@ -250,7 +251,7 @@ class MultiFeatureAppTest {
     fun receivedFileWithoutLinesReportsNothingAdded() {
         val todo = login("kim")
 
-        todo.listener!!.didReceiveFile("빈.txt", " \n\n")
+        todo.actions!!.onAction(TodoViewAction.FileReceived("빈.txt", " \n\n"))
 
         assertEquals(2, todo.state!!.items.size)
         assertEquals("빈.txt에 더할 줄이 없습니다", todo.state!!.notice)
@@ -261,7 +262,7 @@ class MultiFeatureAppTest {
         repository.gate = CompletableDeferred()
         val todo = login("kim")
 
-        todo.listener!!.didReceiveFile("할일.txt", "빨래")
+        todo.actions!!.onAction(TodoViewAction.FileReceived("할일.txt", "빨래"))
 
         assertTrue(todo.state!!.items.isEmpty())
         assertEquals("목록을 불러온 뒤에 파일을 더하세요", todo.state!!.notice)
@@ -273,14 +274,14 @@ class MultiFeatureAppTest {
     @Test
     fun unauthorizedReturnsToLoginWithoutShowingError() {
         repository.failure = TodoRepositoryException.Unauthorized("가짜 401")
-        (views.root.current as FakeLoginView).listener!!.didTapLogin("kim")
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped("kim"))
         val todo = views.root.current as FakeTodoView
 
         dispatcher.scheduler.advanceUntilIdle()
 
         assertIs<FakeLoginView>(views.root.current)
         assertEquals(1, views.root.screens.size)
-        assertNull(todo.listener)
+        assertNull(todo.actions)
         assertFalse(todo.state!!.isLoading)
         assertNull(todo.state!!.errorMessage)
     }
@@ -290,7 +291,7 @@ class MultiFeatureAppTest {
         repository.gate = CompletableDeferred()
         val todo = login("kim")
 
-        todo.listener!!.didTapRetry()
+        todo.actions!!.onAction(TodoViewAction.RetryTapped)
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.calls)
@@ -300,9 +301,9 @@ class MultiFeatureAppTest {
     fun logoutWhileLoadingCancelsRequest() {
         repository.gate = CompletableDeferred()
         val todo = login("kim")
-        todo.listener!!.didTapSettings()
+        todo.actions!!.onAction(TodoViewAction.SettingsTapped)
 
-        (views.root.current as FakeSettingsView).listener!!.didTapLogout()
+        (views.root.current as FakeSettingsView).actions!!.onAction(SettingsViewAction.LogoutTapped)
         dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(repository.cancelled)
@@ -312,8 +313,8 @@ class MultiFeatureAppTest {
     @Test
     fun settingsCloseDoesNotReloadTodos() {
         val todo = login("kim")
-        todo.listener!!.didTapSettings()
-        (views.root.current as FakeSettingsView).listener!!.didTapClose()
+        todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        (views.root.current as FakeSettingsView).actions!!.onAction(SettingsViewAction.CloseTapped)
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.calls)
@@ -322,16 +323,16 @@ class MultiFeatureAppTest {
     @Test
     fun stopDetachesTree() {
         val login = views.root.current as FakeLoginView
-        assertNotNull(login.listener)
+        assertNotNull(login.actions)
 
         app.stop()
 
-        assertNull(login.listener)
+        assertNull(login.actions)
         assertNull(views.host.shown)
     }
 
     private fun login(name: String): FakeTodoView {
-        (views.root.current as FakeLoginView).listener!!.didTapLogin(name)
+        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped(name))
         dispatcher.scheduler.advanceUntilIdle()
         return views.root.current as FakeTodoView
     }
@@ -377,40 +378,49 @@ internal class FakeTodoRepository : TodoRepository {
 internal class FakeViews : RootDependency {
     val root = FakeRootView()
     val host = FakeHost()
-    override fun makeRootView(): RootViewControllable = root
+    override fun makeRootView(): RootViewContract = root
     override fun makeLoginView(): LoginViewContract = FakeLoginView()
     override fun makeSignupView(): SignupViewContract = FakeSignupView()
     override fun makeTodoView(): TodoViewContract = FakeTodoView()
     override fun makeSettingsView(): SettingsViewContract = FakeSettingsView()
 }
 
-internal class FakeHost : ViewHost<RootViewControllable> {
-    var shown: RootViewControllable? = null
-    override fun show(view: RootViewControllable) {
+internal class FakeHost : ViewHost<RootViewContract> {
+    var shown: RootViewContract? = null
+    override fun show(view: RootViewContract) {
         shown = view
     }
 
-    override fun hide(view: RootViewControllable) {
+    override fun hide(view: RootViewContract) {
         if (shown === view) shown = null
     }
 }
 
-/** 보이는 화면을 쌓아 두고 마지막 것을 현재 화면으로 본다. */
-internal class FakeRootView : RootViewControllable {
-    val screens = mutableListOf<ViewControllable>()
-    val current: ViewControllable? get() = screens.lastOrNull()
-    override fun showScreen(screen: ViewControllable) {
-        screens.remove(screen)
-        screens.add(screen)
+/** 슬롯마다 화면 하나를 두고, overlay가 있으면 그것을, 없으면 main을 현재 화면으로 본다(플랫폼 뷰와 같은 모습). */
+internal class FakeRootView : RootViewContract {
+    override var actions: ActionListener<RootViewAction>? = null
+    var state: RootViewState? = null
+    private val slots = mutableMapOf<RootSlot, ViewControllable>()
+    val current: ViewControllable? get() = slots[RootSlot.overlay] ?: slots[RootSlot.main]
+
+    /** 지금 보이는 화면. */
+    val screens: List<ViewControllable> get() = listOfNotNull(current)
+
+    override fun render(state: RootViewState) {
+        this.state = state
     }
 
-    override fun hideScreen(screen: ViewControllable) {
-        screens.remove(screen)
+    override fun show(child: ViewControllable, slot: RootSlot) {
+        slots[slot] = child
+    }
+
+    override fun hide(child: ViewControllable) {
+        slots.entries.removeAll { it.value === child }
     }
 }
 
 internal class FakeLoginView : LoginViewContract {
-    override var listener: LoginPresentableListener? = null
+    override var actions: ActionListener<LoginViewAction>? = null
     var state = LoginViewState()
     override fun render(state: LoginViewState) {
         this.state = state
@@ -418,7 +428,7 @@ internal class FakeLoginView : LoginViewContract {
 }
 
 internal class FakeSignupView : SignupViewContract {
-    override var listener: SignupPresentableListener? = null
+    override var actions: ActionListener<SignupViewAction>? = null
     var state = SignupViewState()
     override fun render(state: SignupViewState) {
         this.state = state
@@ -426,7 +436,7 @@ internal class FakeSignupView : SignupViewContract {
 }
 
 internal class FakeTodoView : TodoViewContract {
-    override var listener: TodoPresentableListener? = null
+    override var actions: ActionListener<TodoViewAction>? = null
     var state: TodoViewState? = null
     override fun render(state: TodoViewState) {
         this.state = state
@@ -434,7 +444,7 @@ internal class FakeTodoView : TodoViewContract {
 }
 
 internal class FakeSettingsView : SettingsViewContract {
-    override var listener: SettingsPresentableListener? = null
+    override var actions: ActionListener<SettingsViewAction>? = null
     var state: SettingsViewState? = null
     override fun render(state: SettingsViewState) {
         this.state = state

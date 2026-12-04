@@ -17,7 +17,7 @@ import com.carti.ribs.compose.ComposeScreenSlot
 import com.carti.ribs.compose.RibBackPressedCallback
 import com.carti.ribs.compose.RibSlot
 import com.carti.ribs.samples.multi.root.MultiFeatureApp
-import com.carti.ribs.samples.multi.root.RootViewControllable
+import com.carti.ribs.samples.multi.root.RootViewContract
 import com.carti.ribs.samples.multi.securestorage.SecureStorage
 
 /**
@@ -25,7 +25,7 @@ import com.carti.ribs.samples.multi.securestorage.SecureStorage
  * [todoBaseUrl]이 있으면 그 서버로 실제 요청을 보내고, 없으면 앱 안의 샘플 서버를 쓴다.
  * 로그인한 이름은 [sessionStorage](Keystore)에 두어 다음 실행에서 로그인을 건너뛴다(ADR-0017).
  */
-class AppViewModel(todoBaseUrl: String?, sessionStorage: SecureStorage) : ViewModel(), ViewHost<RootViewControllable> {
+class AppViewModel(todoBaseUrl: String?, sessionStorage: SecureStorage) : ViewModel(), ViewHost<RootViewContract> {
     val windowSlot = ComposeScreenSlot()
     private val app = MultiFeatureApp(AppComponent(), todoBaseUrl, sessionStorage)
 
@@ -36,9 +36,9 @@ class AppViewModel(todoBaseUrl: String?, sessionStorage: SecureStorage) : ViewMo
 
     fun handleBackPress(): Boolean = app.handleBackPress()
 
-    override fun show(view: RootViewControllable) = windowSlot.show(view)
+    override fun show(view: RootViewContract) = windowSlot.show(view)
 
-    override fun hide(view: RootViewControllable) = windowSlot.hide(view)
+    override fun hide(view: RootViewContract) = windowSlot.hide(view)
 
     override fun onCleared() {
         app.stop()
