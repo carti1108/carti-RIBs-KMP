@@ -1,5 +1,7 @@
 # 🤝 Session Handoff: #11 4단계, Mac에서 채널 경로 실측과 ADR-0021 결정
 
+> **상태 (2026-12-04)**: 3-1~3-4의 1·2번을 마쳤다. ADR-0021 채택(render는 중앙값 기준), ADR-0006 대체됨. 결과는 `docs/building.md` "채널 경로(ADR-0021) 실측". 이슈 #11·#8 코멘트(3-4의 3번)는 PR이 머지된 뒤 남긴다. 3-5는 그대로 남아 있다.
+
 - **작성 시각 / 브랜치 / 기준 커밋**: `2026-12-04 03:16 UTC` / `docs/handoff-mac-11` / main `b1085fe`
 - **새 세션 시작 프롬프트**: `/core-dev:handoff recall 후 .agents/handoff-latest.md의 "3. 남은 작업"을 1번부터 진행해`
 
