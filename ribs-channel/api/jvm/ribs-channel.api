@@ -106,6 +106,22 @@ public final class com/carti/ribs/channel/ChannelScreen {
 	public final fun setActive (Z)V
 }
 
+public abstract class com/carti/ribs/channel/ChannelView : com/carti/ribs/ViewControllable {
+	public fun <init> (Lcom/carti/ribs/channel/WireChannel;Ljava/lang/String;Lkotlinx/serialization/SerializationStrategy;Lkotlinx/serialization/DeserializationStrategy;)V
+	public final fun getScreen ()Lcom/carti/ribs/channel/ChannelScreen;
+	protected final fun hideChild (Lcom/carti/ribs/ViewControllable;)V
+	protected abstract fun onAction (Ljava/lang/Object;)V
+	protected final fun renderState (Ljava/lang/Object;)V
+	protected final fun setActive (Z)V
+	protected final fun showChild (Lcom/carti/ribs/ViewControllable;Ljava/lang/String;)V
+}
+
+public final class com/carti/ribs/channel/ChannelViewHost : com/carti/ribs/ViewHost {
+	public static final field INSTANCE Lcom/carti/ribs/channel/ChannelViewHost;
+	public fun hide (Lcom/carti/ribs/ViewControllable;)V
+	public fun show (Lcom/carti/ribs/ViewControllable;)V
+}
+
 public abstract interface class com/carti/ribs/channel/ShellCallResult {
 }
 
