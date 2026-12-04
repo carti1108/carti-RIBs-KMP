@@ -129,3 +129,18 @@ tasks.register<JavaExec>("generateShellSwift") {
 - 입력은 `WireSchema.build`가 쓴 스키마 JSON, 출력은 Swift 파일 하나다. 생성 코드는 `swift/RIBsKMPChannel` 패키지(`WireValue`, `Wire`)를 쓴다.
 - 상태는 `struct`, 액션과 sealed는 `indirect enum`, raw 값 enum은 `Int`·`String` enum이다. `int32`는 Swift `Int`다. 규칙은 [ADR-0025](adr/ADR-0025-swift-shell-generator.md).
 - 모든 case에 필드가 없는 sealed는 값 자리에 쓸 수 없다(`WireSchema.build`가 거부). `enum class`를 쓴다.
+
+### 셸에서 화면 트리 그리기 (`ChannelStore`)
+
+```swift
+let store = ChannelStore(features: ChannelContract.features) { core.receive($0) }  // 셸 → 코어
+core.onMessage = { try? store.receive($0) }                                        // 코어 → 셸 (메인 스레드)
+
+// SwiftUI: store.roots, store.child(of:slot:)로 트리를 따라 그린다.
+if let state = try store.state(of: id, as: SampleViewState.self) { SampleView(state: state) }
+store.send(SampleViewAction.refresh, to: id)
+```
+
+- `mount`·`render`·`unmount`로 화면 id 트리와 화면별 마지막 상태를 든다(`@Observable`). 첫 `render` 전에는 상태가 `nil`이라 그리지 않는다.
+- 부모의 `unmount`만 받아도 아래 화면을 모두 지운다. 모르는 계약, 선언하지 않은 슬롯, 차 있는 슬롯으로 온 `mount`는 `ChannelStoreError`다.
+- `request`는 `store.shell`(`ChannelShell`)에 넘기고 `response`를 한 번만 보낸다. `shell`이 없으면 `transport`로 답한다.
