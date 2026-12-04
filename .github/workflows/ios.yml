@@ -1,4 +1,4 @@
-# iOS: Kotlin 프레임워크 세 개, 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 샘플 세 개(채널 경로 포함)의 앱 빌드.
+# iOS: Kotlin 프레임워크 두 개, 라이브러리 Kotlin/Native 테스트(macOS), Swift 어댑터 테스트, iOS 샘플 두 개의 앱 빌드.
 # UI 테스트는 CI에서 돌리지 않는다. ci.yml과 나눠 두어 iOS를 기다리지 않고 다른 잡을 다시 돌릴 수 있다(이슈 #17).
 # Swift 코드, iOS 샘플, Swift에 노출되는 공유 Kotlin 코드, 빌드 설정이 바뀔 때만 돈다.
 name: iOS
@@ -17,7 +17,6 @@ on:
       - 'fixtures/**'
       - 'swift/**'
       - 'samples/login-shared/**'
-      - 'samples/ios-login/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
       - 'samples/multi-feature/**'
@@ -36,7 +35,6 @@ on:
       - 'fixtures/**'
       - 'swift/**'
       - 'samples/login-shared/**'
-      - 'samples/ios-login/**'
       - 'samples/login-channel/**'
       - 'samples/ios-login-channel/**'
       - 'samples/multi-feature/**'
@@ -75,7 +73,6 @@ jobs:
       - name: Kotlin 프레임워크
         run: >-
           ./gradlew
-          :samples:login-shared:assembleLoginSharedDebugXCFramework
           :samples:login-channel:assembleLoginChannelDebugXCFramework
           :samples:multi-feature:export:ios-app:assembleAppSharedDebugXCFramework
       # 라이브러리 공통 테스트를 Kotlin/Native에서 돌린다. Linux(ci.yml)와 Windows에서는 Native 테스트가 건너뛰어진다.
@@ -89,11 +86,6 @@ jobs:
         working-directory: swift/RIBsKMPChannel
         run: swift test
       # Kotlin XCFramework에는 arm64 시뮬레이터 슬라이스만 있어 x86_64는 빌드하지 않는다.
-      - name: ios-login 앱 빌드
-        working-directory: samples/ios-login
-        run: |
-          tuist generate --no-open
-          xcodebuild build -workspace LoginSample.xcworkspace -scheme LoginSample -destination 'generic/platform=iOS Simulator' ARCHS=arm64
       # 채널 경로(ADR-0021): 같은 순수 뷰를 Obj-C 헤더 대신 wire 채널과 생성 Swift 타입으로 붙인다.
       - name: ios-login-channel 앱 빌드
         working-directory: samples/ios-login-channel

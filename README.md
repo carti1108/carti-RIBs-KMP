@@ -43,7 +43,7 @@ Android 타깃은 SDK 경로(`local.properties`의 `sdk.dir` 또는 `ANDROID_HOM
 
 | 플랫폼 | 위치 | 어댑터 |
 |---|---|---|
-| iOS (SwiftUI) | [samples/ios-login](samples/ios-login/README.md) | `swift/RIBsKMPSwiftUI` |
+| iOS (SwiftUI, 채널) | [samples/ios-login-channel](samples/ios-login-channel/README.md) | `swift/RIBsKMPChannel` |
 | Android (Compose) | [samples/android-login](samples/android-login/README.md) | `ribs-compose` |
 | 웹 (React) | [samples/web-login](samples/web-login/README.md) | `ribs-web`, `react/ribs-react` |
 
