@@ -204,6 +204,19 @@ sealed interface com.carti.ribs.channel/ShellResult { // com.carti.ribs.channel/
     }
 }
 
+abstract class <#A: kotlin/Any?, #B: kotlin/Any?> com.carti.ribs.channel/ChannelView : com.carti.ribs/ViewControllable { // com.carti.ribs.channel/ChannelView|null[0]
+    constructor <init>(com.carti.ribs.channel/WireChannel, kotlin/String, kotlinx.serialization/SerializationStrategy<#A>, kotlinx.serialization/DeserializationStrategy<#B>) // com.carti.ribs.channel/ChannelView.<init>|<init>(com.carti.ribs.channel.WireChannel;kotlin.String;kotlinx.serialization.SerializationStrategy<1:0>;kotlinx.serialization.DeserializationStrategy<1:1>){}[0]
+
+    final val screen // com.carti.ribs.channel/ChannelView.screen|{}screen[0]
+        final fun <get-screen>(): com.carti.ribs.channel/ChannelScreen<#A> // com.carti.ribs.channel/ChannelView.screen.<get-screen>|<get-screen>(){}[0]
+
+    abstract fun onAction(#B) // com.carti.ribs.channel/ChannelView.onAction|onAction(1:1){}[0]
+    final fun hideChild(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/ChannelView.hideChild|hideChild(com.carti.ribs.ViewControllable){}[0]
+    final fun renderState(#A) // com.carti.ribs.channel/ChannelView.renderState|renderState(1:0){}[0]
+    final fun setActive(kotlin/Boolean) // com.carti.ribs.channel/ChannelView.setActive|setActive(kotlin.Boolean){}[0]
+    final fun showChild(com.carti.ribs/ViewControllable, kotlin/String) // com.carti.ribs.channel/ChannelView.showChild|showChild(com.carti.ribs.ViewControllable;kotlin.String){}[0]
+}
+
 final class <#A: kotlin/Any?, #B: kotlin/Any?, #C: kotlin/Any?> com.carti.ribs.channel/ShellMethod { // com.carti.ribs.channel/ShellMethod|null[0]
     constructor <init>(kotlin/String, kotlinx.serialization/KSerializer<#A>, kotlinx.serialization/KSerializer<#B>, kotlinx.serialization/KSerializer<#C>) // com.carti.ribs.channel/ShellMethod.<init>|<init>(kotlin.String;kotlinx.serialization.KSerializer<1:0>;kotlinx.serialization.KSerializer<1:1>;kotlinx.serialization.KSerializer<1:2>){}[0]
 
@@ -268,6 +281,11 @@ final value class com.carti.ribs.channel/WireDecimal { // com.carti.ribs.channel
     final fun equals(kotlin/Any?): kotlin/Boolean // com.carti.ribs.channel/WireDecimal.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // com.carti.ribs.channel/WireDecimal.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // com.carti.ribs.channel/WireDecimal.toString|toString(){}[0]
+}
+
+final object com.carti.ribs.channel/ChannelViewHost : com.carti.ribs/ViewHost<com.carti.ribs/ViewControllable> { // com.carti.ribs.channel/ChannelViewHost|null[0]
+    final fun hide(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/ChannelViewHost.hide|hide(com.carti.ribs.ViewControllable){}[0]
+    final fun show(com.carti.ribs/ViewControllable) // com.carti.ribs.channel/ChannelViewHost.show|show(com.carti.ribs.ViewControllable){}[0]
 }
 
 final object com.carti.ribs.channel/Wire { // com.carti.ribs.channel/Wire|null[0]

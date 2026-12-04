@@ -1,5 +1,5 @@
 // wire v1 채널(ADR-0019). 다른 언어 셸과 JSON 메시지로 주고받는 코덱·envelope·화면 레지스트리.
-// kotlinx.serialization은 이 모듈만 의존한다. ribs-core는 바뀌지 않는다.
+// kotlinx.serialization은 이 모듈만 의존한다. RIB 뷰를 채널로 그리는 ChannelView 때문에 ribs-core에 의존한다(ADR-0026).
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.kotlin.serialization)
@@ -75,6 +75,7 @@ kotlin {
             languageSettings.optIn("kotlinx.serialization.ExperimentalSerializationApi")
         }
         commonMain.dependencies {
+            api(project(":ribs-core"))
             api(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.coroutines.core)
         }
