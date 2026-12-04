@@ -79,6 +79,10 @@ jobs:
       - name: Swift 어댑터 테스트
         working-directory: swift/RIBsKMPSwiftUI
         run: swift test
+      # 생성 Swift 타입(ribs-swift-gen)이 fixtures/wire를 Kotlin 코덱과 같게 읽고 쓰는지 본다(ADR-0025).
+      - name: Swift 채널 런타임 테스트
+        working-directory: swift/RIBsKMPChannel
+        run: swift test
       # Kotlin XCFramework에는 arm64 시뮬레이터 슬라이스만 있어 x86_64는 빌드하지 않는다.
       - name: ios-login 앱 빌드
         working-directory: samples/ios-login

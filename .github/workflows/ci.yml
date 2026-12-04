@@ -42,7 +42,7 @@ jobs:
       - name: Chrome 샌드박스 허용
         run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: 코어 검사와 멀티플랫폼 테스트
-        run: ./gradlew :ribs-core:check :ribs-testing:check :ribs-channel:check allTests --continue
+        run: ./gradlew :ribs-core:check :ribs-testing:check :ribs-channel:check :ribs-swift-gen:check allTests --continue
       - name: 테스트 보고서
         if: failure()
         uses: actions/upload-artifact@v7
