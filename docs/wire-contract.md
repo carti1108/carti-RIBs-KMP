@@ -88,7 +88,34 @@ list.render(state)                // 올라가 있지 않으면 기억했다가 
 - 슬롯 이름은 부모 계약의 `slots`에 있는 이름을 쓴다. 코어는 검사하지 않고, 셸의 생성 스토어가 검사한다.
 - 규칙은 [wire 명세](wire-format.md) "화면 수명"·"화면 트리"에 있다.
 
+### 뷰 계약: 상태 하나 + sealed 액션 + 슬롯 (`StateView`, ADR-0027)
+
+```kotlin
+@Serializable data class LoggedInViewState(val userName: String, val sessionSeconds: Int)
+@Serializable sealed interface LoggedInViewAction { @Serializable data object LogoutTapped : LoggedInViewAction }
+enum class LoggedInSlot { list, detail }
+typealias LoggedInViewContract = SlotView<LoggedInViewState, LoggedInViewAction, LoggedInSlot>
+
+// 인터랙터
+override fun didBecomeActive() { presenter.actions = ActionListener(::handle); presenter.render(initialState) }
+override fun willResignActive() { presenter.actions = null }
+
+// 채널 경로: 화면별 클래스 없이 범용 뷰로 구현한다
+override fun makeLoggedInView(): LoggedInViewContract =
+    SlotChannelView(channel, "LoggedIn", LoggedInViewState.serializer(), LoggedInViewAction.serializer())
+
+// 스키마
+WireSchema.Feature("LoggedIn", LoggedInViewState.serializer().descriptor, LoggedInViewAction.serializer().descriptor,
+    slots = LoggedInSlot.entries.map { it.name })
+```
+
+- 계약 상태·액션 타입이 그대로 wire 타입이다. 인터랙터는 `didBecomeActive`에서 첫 상태를 `render`한다(셸은 첫 `render` 전에는 그리지 않는다).
+- 라우터는 `viewController.show(child.viewControllable, LoggedInSlot.list)`로 자식을 둔다. 슬롯 enum 이름이 wire `mount.slot`이다.
+- Android·웹 뷰도 같은 계약을 구현한다: `render`로 그리고 `actions?.onAction(…)`으로 보낸다.
+
 ### RIB 뷰를 채널로 그리기 (`ChannelView`)
+
+아래는 ADR-0027 이전 계약(리스너 메서드)을 채널로 그리는 방법이다. 새 계약은 위 `StateChannelView`를 쓴다.
 
 ```kotlin
 class LoggedOutChannelView(channel: WireChannel) :
