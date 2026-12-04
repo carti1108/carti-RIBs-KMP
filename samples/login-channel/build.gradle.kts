@@ -9,7 +9,6 @@ plugins {
 }
 
 // login-shared의 RIB 트리를 wire 채널로 그리는 샘플(ADR-0021, ADR-0026). 뷰 계약 구현(ChannelView)과 wire 타입은 internal이다.
-// 기존 Obj-C 헤더 경로(login-shared의 LoginShared 프레임워크)는 그대로 두고 비교한다.
 kotlin {
     jvm()
     js {

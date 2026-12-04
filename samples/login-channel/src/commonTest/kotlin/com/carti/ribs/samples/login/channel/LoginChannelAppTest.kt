@@ -44,7 +44,7 @@ class LoginChannelAppTest {
         assertEquals(
             listOf(
                 "mount 1 Root",
-                "render 1 {}",
+                "render 1 {\"userName\":null}",
                 "mount 2 LoggedOut 1/content",
                 "render 2 {\"isLoading\":false,\"errorMessage\":null}",
             ),
