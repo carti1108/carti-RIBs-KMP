@@ -674,7 +674,7 @@ extension SaveResult: WireCodable {
     }
 }
 
-public indirect enum SampleShellError: Hashable, Sendable {
+public indirect enum SampleShellError: Hashable, Sendable, Error {
     case denied
     case offline(reason: String)
     case cancelled
@@ -708,6 +708,93 @@ extension SampleShellError: WireCodable {
             ])
         case .cancelled:
             return .object(["kind": .string("cancelled")])
+        }
+    }
+}
+
+// MARK: - 셸 기능
+
+/// 셸 기능 `SampleStorage`. `SampleShellError` 등 선언한 오류는 `failure`, 그 밖의 오류는 `transport`로 보낸다.
+@MainActor
+public protocol SampleStorageShell: AnyObject {
+    func load(key: String) async throws -> Tag?
+    func save(tag: Tag, key: String) async throws
+    func count() async throws -> Int64
+}
+
+/// `ChannelStore.shell`에 넣는다. 구현이 없는 셸 기능·함수, 읽을 수 없는 인자는 `transport`로 답한다.
+@MainActor
+public final class ChannelContractShell: ChannelShell {
+    public var sampleStorage: (any SampleStorageShell)?
+
+    public init() {}
+
+    public func handle(capability: String, method: String, args: [String: WireValue], reply: @escaping @MainActor (ShellResult) -> Void) {
+        switch capability {
+        case "SampleStorage":
+            guard let shell = sampleStorage else {
+                reply(.transport("no handler for shell capability 'SampleStorage'"))
+                return
+            }
+            handleSampleStorage(shell, method: method, args: args, reply: reply)
+        default:
+            reply(.transport("unknown shell capability '\(capability)'"))
+        }
+    }
+
+    private func handleSampleStorage(_ shell: any SampleStorageShell, method: String, args: [String: WireValue], reply: @escaping @MainActor (ShellResult) -> Void) {
+        switch method {
+        case "load":
+            let arg0: String
+            do {
+                arg0 = try Wire.decodeString(Wire.field(args, "key"), "$.args.key")
+            } catch {
+                reply(.transport("unreadable arguments: \(error)"))
+                return
+            }
+            Task { @MainActor in
+                do {
+                    let value = try await shell.load(key: arg0)
+                    reply(.success(Wire.encodeOptional(value) { $0.wire }))
+                } catch let error as SampleShellError {
+                    reply(.failure(error.wire))
+                } catch {
+                    reply(.transport(String(describing: error)))
+                }
+            }
+        case "save":
+            let arg0: Tag
+            let arg1: String
+            do {
+                arg0 = try Tag(wire: Wire.field(args, "tag"), path: "$.args.tag")
+                arg1 = try Wire.decodeString(Wire.field(args, "key"), "$.args.key")
+            } catch {
+                reply(.transport("unreadable arguments: \(error)"))
+                return
+            }
+            Task { @MainActor in
+                do {
+                    try await shell.save(tag: arg0, key: arg1)
+                    reply(.success(nil))
+                } catch let error as SampleShellError {
+                    reply(.failure(error.wire))
+                } catch {
+                    reply(.transport(String(describing: error)))
+                }
+            }
+        case "count":
+            Task { @MainActor in
+                do {
+                    let value = try await shell.count()
+                    reply(.success(Wire.encodeInt64(value)))
+                } catch let error as SampleShellError {
+                    reply(.failure(error.wire))
+                } catch {
+                    reply(.transport(String(describing: error)))
+                }
+            }
+        default:
+            reply(.transport("unknown method '\(method)' of shell capability 'SampleStorage'"))
         }
     }
 }
