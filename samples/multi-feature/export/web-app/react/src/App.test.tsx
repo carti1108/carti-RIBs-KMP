@@ -6,7 +6,7 @@ import { transferableAbortController } from 'node:util'
 import { StrictMode } from 'react'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
-import { WebMultiFeatureApp } from 'multi-feature-kotlin'
+import { WebMultiFeatureApp, WebScreenExample } from 'multi-feature-kotlin'
 import { App } from './App'
 
 const TODOS = JSON.stringify([
@@ -252,4 +252,20 @@ test('파일은 앞 64KB만 읽어 넘긴다', async () => {
 
   expect((await screen.findByRole('status')).textContent).toBe('큰.txt에서 1개를 더했습니다')
   expect(screen.queryByText('뒷줄')).toBeNull()
+})
+
+// 화면별 Example(?example=<화면>): 화면 하나를 Core Testing 대역으로 띄운다. 서버 요청이 없다(ADR-0029)
+test('todo example shows sample todos without a server', async () => {
+  const example = new WebScreenExample('todo')
+  example.start()
+  try {
+    render(<App rootSlot={example.rootSlot} />)
+    expect(await screen.findByText('책 읽기')).toBeTruthy()
+  } finally {
+    example.stop()
+  }
+})
+
+test('unknown example screen fails', () => {
+  expect(() => new WebScreenExample('nope')).toThrow()
 })

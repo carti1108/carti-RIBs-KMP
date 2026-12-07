@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { RibSlot, useViewStore, type ScreenRenderers } from 'ribs-react'
 import type {
   ScreenSlot,
+  WebExampleHostView,
   WebLoginView,
   WebRootView,
   WebSettingsView,
@@ -171,6 +172,8 @@ const rootScreens: ScreenRenderers = {
 
 const appScreens: ScreenRenderers = {
   root: (view: WebRootView) => <RibSlot slot={view.slot} screens={rootScreens} />,
+  // 화면별 Example(?example=<화면>). 화면 하나를 같은 렌더러로 그린다.
+  example: (view: WebExampleHostView) => <RibSlot slot={view.slot} screens={rootScreens} />,
 }
 
 export function App({ rootSlot }: { rootSlot: ScreenSlot }) {

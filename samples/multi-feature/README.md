@@ -14,8 +14,11 @@ core/infrastructure/secure-storage-infrastructure  보안 저장소 셸 기능(S
 core/infrastructure/secure-storage-channel-infrastructure  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS 채널 앱이 쓴다
 core/testing/<영역>-testing             손으로 만든 대역(UseCase Stub·Spy, Repository·DataSource Fake). auth, todo, network
 app-root              루트 RIB. impl과 Core 구현을 아는 유일한 모듈. MultiFeatureApp
+example               화면 하나만 띄우는 Example 조립(ScreenExample). UseCase는 Core Testing 대역
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
+android-ui            피처 화면의 Compose 구현. android-app과 android-example이 같이 쓴다
+android-example       화면별 Example 앱. 화면마다 런처 아이콘(로그인·가입·할 일·설정 Example)
 export/ios-channel    iOS용 채널 프레임워크(MultiFeatureChannel). 공개 표면은 MultiFeatureChannelApp 하나
 ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain 셸 기능)
 ```
@@ -53,6 +56,7 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 cd samples/multi-feature/export/web-app/react
 npm install && npm run kotlin && npm test   # Windows에서는 npm run kotlin 대신 그 안의 gradlew 태스크를 직접 실행
+npm run dev   # http://localhost:5173/?example=todo 처럼 열면 화면 하나만 Example로 띄운다(login, signup, todo, settings)
 
 npm run build && cd ../tauri && npm ci && npx tauri build --no-bundle   # 웹 번들(react/dist)을 Tauri 웹뷰로. docs/building.md "Tauri"
 ```
@@ -75,3 +79,11 @@ cd samples/multi-feature/ios-channel && tuist generate
 - 웹: Vitest(테스트 서버로 실제 요청, 클립보드·파일 입력 포함) 11개·tsc 통과
 - Android: 에뮬레이터(API 37) 계측 테스트 6개 통과(기기 안 서버로 실제 요청: 화면 흐름 1개, 쓰기 요청·401 분류 3개)
 - iOS: Mac(Xcode 27, iPhone 17 시뮬레이터)에서 XCUITest 2개 통과(샘플 서버 경로). `-todoBaseURL http://127.0.0.1:<포트>/api`로 Darwin 엔진 실제 요청, 서버가 내려갔을 때 오류·다시 시도를 손으로 확인(ATS 예외 불필요)
+
+## Example
+
+화면 하나만 실제 Builder·Interactor로 띄우고, UseCase는 Core Testing 대역(`FakeAuthRepository`, `FakeTodoRepository`)과 Domain `UseCaseImpl`로 채웁니다(ADR-0029). 네트워크와 저장소 없이 돕니다. 부모에게 가는 알림(로그인 완료, 설정 열기)은 Spy가 받고 화면은 바뀌지 않습니다.
+
+- Android: `./gradlew :samples:multi-feature:android-example:installDebug` 후 화면별 런처 아이콘
+- 웹: `?example=<화면>`
+- iOS: 화면별 Tuist Example 타깃은 아직 없습니다(Mac에서 후속 작업)
