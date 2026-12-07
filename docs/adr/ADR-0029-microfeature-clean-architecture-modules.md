@@ -1,5 +1,5 @@
 ### ADR-0029 multi-feature 샘플을 화면 µFeature와 `core/{domain,data,infrastructure,testing}/<영역>` 계층 모듈로 나눈다
-- 상태: 제안
+- 상태: 채택
 - 날짜: 2026-12-07
 - 배경:
   - 지금 `samples/multi-feature`의 모듈은 이렇다.
