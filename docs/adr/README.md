@@ -54,3 +54,4 @@
 | [ADR-0026](ADR-0026-rib-views-over-channel.md) | 채널로 그리는 RIB 뷰는 공유 코드가 `ChannelView`를 상속해 뷰 계약을 구현한다 | 채택(결정 2·4는 ADR-0027이 대체) | 2026-12-04 |
 | [ADR-0027](ADR-0027-state-action-view-contracts.md) | 뷰 계약은 "상태 하나 + sealed 액션 + 타입 있는 슬롯"으로 통일하고, 그 타입을 그대로 wire 타입으로 쓴다 | 채택 | 2026-12-04 |
 | [ADR-0028](ADR-0028-shared-view-contract-concepts.md) | 뷰 계약의 개념을 carti-RIBs-Swift와 함께 지키고, 이름은 각 레포 관용을 따른다 | 채택 | 2026-12-04 |
+| [ADR-0029](ADR-0029-microfeature-clean-architecture-modules.md) | multi-feature 샘플을 화면 µFeature와 `core/{domain,data,infrastructure,testing}/<영역>` 계층 모듈로 나눈다 | 제안 | 2026-12-07 |
