@@ -86,4 +86,4 @@ cd samples/multi-feature/ios-channel && tuist generate
 
 - Android: `./gradlew :samples:multi-feature:android-example:installDebug` 후 화면별 런처 아이콘
 - 웹: `?example=<화면>`
-- iOS: 화면별 Tuist Example 타깃은 아직 없습니다(Mac에서 후속 작업)
+- iOS: 화면별 Example 타깃은 아직 없습니다(#59)
