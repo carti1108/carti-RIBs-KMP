@@ -30,6 +30,7 @@ include(":samples:web-login")
 listOf("login", "signup", "todo", "settings").forEach { feature ->
     include(":samples:multi-feature:feature:$feature-api")
     include(":samples:multi-feature:feature:$feature-impl")
+    include(":samples:multi-feature:feature:$feature-testing")
 }
 // Core 계층 모듈(ADR-0029). core/<계층>/<영역>-<계층>
 listOf("auth", "todo").forEach { area ->

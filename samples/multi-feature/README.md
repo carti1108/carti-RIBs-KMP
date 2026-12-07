@@ -4,7 +4,8 @@
 
 ```
 feature/<이름>-api    계약: 뷰 계약, Dependency, Listener, Buildable
-feature/<이름>-impl   Builder·Interactor·Router (-api만 의존)
+feature/<이름>-impl   Builder·Interactor·Router (-api만 의존). commonTest가 화면 테스트(Tests)
+feature/<이름>-testing  자기 -api 계약의 대역(가짜 뷰, Listener Spy, Buildable Mock)
 core/domain/<영역>-domain              Entity, Repository 인터페이스, UseCase (auth, todo)
 core/data/<영역>-data                  Repository 구현, DataSource 인터페이스, DTO→Entity 변환
 core/infrastructure/<영역>-infrastructure  DataSource 구현. todo: TodoApiClient, SampleTodoServer. auth: 보안 저장소에 세션 저장
@@ -43,6 +44,7 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 ```bash
 ./gradlew :samples:multi-feature:app-root:allTests                     # 공유 흐름(JVM·JS 등)
+./gradlew :samples:multi-feature:feature:todo-impl:allTests             # 화면 하나의 Interactor. UseCase는 Core 대역으로 바꿔 넣는다
 ./gradlew :samples:multi-feature:core:infrastructure:todo-infrastructure:allTests  # 할 일 API. jsBrowserTest는 ChromeHeadless로 다른 출처 API(127.0.0.1:47821)에 요청
 ./gradlew :samples:multi-feature:core:infrastructure:network-infrastructure:allTests  # HTTP 전송(Ktor)
 ./gradlew :samples:multi-feature:core:data:todo-data:allTests :samples:multi-feature:core:domain:todo-domain:allTests  # Core 계층(auth도 같은 모양)
