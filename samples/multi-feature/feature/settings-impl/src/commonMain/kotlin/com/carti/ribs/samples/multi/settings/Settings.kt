@@ -6,23 +6,31 @@ import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
 import com.carti.ribs.ViewableRouting
 import com.carti.ribs.checkMainThread
+import com.carti.ribs.samples.multi.auth.domain.ObserveCurrentUserUseCase
+import kotlinx.coroutines.launch
 
 class SettingsBuilder(dependency: SettingsDependency) : Builder<SettingsDependency>(dependency), SettingsBuildable {
-    override fun build(listener: SettingsListener, userName: String): ViewableRouting {
+    override fun build(listener: SettingsListener): ViewableRouting {
         val view = dependency.makeSettingsView()
-        return SettingsRouter(SettingsInteractor(view, listener, userName), view)
+        return SettingsRouter(SettingsInteractor(view, dependency.observeCurrentUserUseCase, listener), view)
     }
 }
 
+/** 현재 사용자를 구독해 이름을 그린다. 로그아웃해 사용자가 없어지면 다시 그리지 않는다(곧 떨어진다). */
 class SettingsInteractor(
     presenter: SettingsViewContract,
+    private val observeCurrentUserUseCase: ObserveCurrentUserUseCase,
     private val listener: SettingsListener,
-    private val userName: String,
 ) : PresentableInteractor<SettingsViewContract>(presenter) {
     override fun didBecomeActive() {
         presenter.actions = ActionListener(::handle)
-        checkMainThread("SettingsViewContract.render")
-        presenter.render(SettingsViewState(userName))
+        coroutineScope.launch {
+            observeCurrentUserUseCase.execute().collect { user ->
+                if (user == null) return@collect
+                checkMainThread("SettingsViewContract.render")
+                presenter.render(SettingsViewState(user.name.value))
+            }
+        }
     }
 
     override fun willResignActive() {

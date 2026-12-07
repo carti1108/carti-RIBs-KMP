@@ -29,7 +29,9 @@ kotlin {
             implementation(project(":samples:multi-feature:feature:signup-impl"))
             implementation(project(":samples:multi-feature:feature:todo-impl"))
             implementation(project(":samples:multi-feature:feature:settings-impl"))
+            implementation(project(":samples:multi-feature:core:data:auth-data"))
             implementation(project(":samples:multi-feature:core:data:todo-data"))
+            implementation(project(":samples:multi-feature:core:infrastructure:auth-infrastructure"))
             implementation(project(":samples:multi-feature:core:infrastructure:todo-infrastructure"))
             api(project(":samples:multi-feature:core:infrastructure:secure-storage-infrastructure"))
         }

@@ -1,24 +1,24 @@
 package com.carti.ribs.samples.multi.root
 
 import com.carti.ribs.ActionListener
-import com.carti.ribs.Component
 import com.carti.ribs.LaunchRouter
 import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.SlotView
 import com.carti.ribs.ViewableRouting
+import com.carti.ribs.samples.multi.auth.domain.ObserveCurrentUserUseCase
+import com.carti.ribs.samples.multi.auth.domain.RestoreSessionUseCase
+import com.carti.ribs.samples.multi.auth.domain.SignOutUseCase
 import com.carti.ribs.samples.multi.login.LoginBuildable
-import com.carti.ribs.samples.multi.login.LoginDependency
 import com.carti.ribs.samples.multi.login.LoginListener
+import com.carti.ribs.samples.multi.login.LoginViewFactory
 import com.carti.ribs.samples.multi.settings.SettingsBuildable
-import com.carti.ribs.samples.multi.settings.SettingsDependency
 import com.carti.ribs.samples.multi.settings.SettingsListener
+import com.carti.ribs.samples.multi.settings.SettingsViewFactory
 import com.carti.ribs.samples.multi.signup.SignupBuildable
-import com.carti.ribs.samples.multi.signup.SignupDependency
 import com.carti.ribs.samples.multi.signup.SignupListener
+import com.carti.ribs.samples.multi.signup.SignupViewFactory
 import com.carti.ribs.samples.multi.todo.TodoBuildable
-import com.carti.ribs.samples.multi.todo.TodoDependency
 import com.carti.ribs.samples.multi.todo.TodoListener
-import com.carti.ribs.samples.multi.todo.TodoRepository
 import com.carti.ribs.samples.multi.todo.TodoViewFactory
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -44,44 +44,37 @@ typealias RootViewContract = SlotView<RootViewState, RootViewAction, RootSlot>
 
 /**
  * 앱 최상단 의존성. 플랫폼이 구현한다.
- * 피처마다 자기 `XxxDependency`(뷰 생성 함수)를 선언하고, 여기서는 그것들을 합치기만 한다.
- * 할 일 피처는 저장소도 필요한데, 저장소는 플랫폼이 아니라 [RootComponent]가 넣으므로 뷰 부분([TodoViewFactory])만 받는다.
+ * 피처마다 뷰 생성 부분(`XxxViewFactory`)을 선언하고, 여기서는 그것들을 합치기만 한다.
+ * UseCase는 플랫폼이 아니라 [MultiFeatureApp]이 조립해 넣는다(ADR-0029).
  */
-interface RootDependency : LoginDependency, SignupDependency, TodoViewFactory, SettingsDependency {
+interface RootDependency : LoginViewFactory, SignupViewFactory, TodoViewFactory, SettingsViewFactory {
     fun makeRootView(): RootViewContract
 }
 
-/** 뷰 생성은 플랫폼 구현에 위임하고, 저장소는 조립하는 쪽에서 받는다. */
-class RootComponent(dependency: RootDependency, override val todoRepository: TodoRepository) :
-    Component<RootDependency>(dependency),
-    LoginDependency by dependency,
-    SignupDependency by dependency,
-    TodoViewFactory by dependency,
-    TodoDependency,
-    SettingsDependency by dependency
+/** 루트가 직접 쓰는 Auth UseCase. */
+class RootUseCases(
+    val restoreSession: RestoreSessionUseCase,
+    val signOut: SignOutUseCase,
+    val observeCurrentUser: ObserveCurrentUserUseCase,
+)
 
 /**
  * 화면 흐름: 로그인 ⇄ 가입 → 할 일 → 설정(할 일 위에 겹침) → 로그아웃 시 로그인.
  * 설정을 닫으면 할 일 화면이 상태를 유지한 채 다시 보인다.
- * [session]이 있으면 저장한 이름을 읽을 때까지 아무 화면도 붙이지 않고, 이름이 있으면 바로 할 일로 간다.
- * 저장·삭제는 활성 구간 스코프에 띄운다. 순서는 셸 기능이 받은 순서대로 처리한다는 계약에 기댄다.
+ * 저장한 세션을 읽을 때까지 아무 화면도 붙이지 않고, 사용자가 있으면 바로 할 일로 간다.
+ * 로그아웃은 활성 구간 스코프에 띄운다. 순서는 셸 기능이 받은 순서대로 처리한다는 계약에 기댄다.
  */
-class RootInteractor(presenter: RootViewContract, private val session: SavedSession? = null) :
+class RootInteractor(presenter: RootViewContract, private val useCases: RootUseCases) :
     PresentableInteractor<RootViewContract>(presenter), LoginListener, SignupListener, TodoListener, SettingsListener {
     var router: RootRouter? = null
-    private var userName: String? = null
 
     override fun didBecomeActive() {
         presenter.actions = ActionListener(::handle)
-        presenter.render(RootViewState(userName))
-        val session = session
-        if (session == null) {
-            router?.routeToLogin()
-            return
+        coroutineScope.launch {
+            useCases.observeCurrentUser.execute().collect { presenter.render(RootViewState(it?.name?.value)) }
         }
         coroutineScope.launch {
-            val saved = session.restore()
-            if (saved != null) enterTodo(saved) else router?.routeToLogin()
+            if (useCases.restoreSession.execute() != null) enterTodo() else router?.routeToLogin()
         }
     }
 
@@ -121,8 +114,7 @@ class RootInteractor(presenter: RootViewContract, private val session: SavedSess
     }
 
     override fun didRequestSettings() {
-        val name = userName ?: return
-        router?.routeToSettings(name)
+        router?.routeToSettings()
     }
 
     override fun didCloseSettings() {
@@ -133,34 +125,20 @@ class RootInteractor(presenter: RootViewContract, private val session: SavedSess
     override fun didRequireSignIn() = didRequestLogout()
 
     override fun didRequestLogout() {
-        userName = null
-        presenter.render(RootViewState(userName = null))
-        session?.let { coroutineScope.launch { it.clear() } }
+        coroutineScope.launch { useCases.signOut.execute() }
         router?.routeAwayFromSettings()
         router?.routeAwayFromTodo()
         router?.routeToLogin()
     }
 
-    override fun didLogin(userName: String) {
-        enterTodo(userName)
-        save(userName)
-    }
+    override fun didLogin() = enterTodo()
 
-    override fun didSignUp(userName: String) {
-        enterTodo(userName)
-        save(userName)
-    }
+    override fun didSignUp() = enterTodo()
 
-    private fun save(userName: String) {
-        session?.let { coroutineScope.launch { it.save(userName) } }
-    }
-
-    private fun enterTodo(userName: String) {
-        this.userName = userName
-        presenter.render(RootViewState(userName))
+    private fun enterTodo() {
         router?.routeAwayFromLogin()
         router?.routeAwayFromSignup()
-        router?.routeToTodo(userName)
+        router?.routeToTodo()
     }
 }
 
@@ -201,8 +179,8 @@ class RootRouter(
         signup = detach(signup)
     }
 
-    fun routeToTodo(userName: String) {
-        if (todo == null) todo = attach(todoBuilder.build(interactor, userName))
+    fun routeToTodo() {
+        if (todo == null) todo = attach(todoBuilder.build(interactor))
     }
 
     fun routeAwayFromTodo() {
@@ -210,9 +188,9 @@ class RootRouter(
     }
 
     /** 할 일 RIB은 [RootSlot.main]에 붙여 둔 채 설정을 [RootSlot.overlay]에 둔다. 닫으면 할 일이 상태를 유지한 채 보인다. */
-    fun routeToSettings(userName: String) {
+    fun routeToSettings() {
         if (settings != null) return
-        settings = attach(settingsBuilder.build(interactor, userName), RootSlot.overlay)
+        settings = attach(settingsBuilder.build(interactor), RootSlot.overlay)
     }
 
     fun routeAwayFromSettings() {

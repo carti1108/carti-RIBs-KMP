@@ -6,35 +6,54 @@ import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
 import com.carti.ribs.ViewableRouting
 import com.carti.ribs.checkMainThread
+import com.carti.ribs.samples.multi.auth.domain.ObserveCurrentUserUseCase
+import com.carti.ribs.samples.multi.todo.domain.AddTodosResult
+import com.carti.ribs.samples.multi.todo.domain.Todo
+import com.carti.ribs.samples.multi.todo.domain.TodoException
 import kotlinx.coroutines.launch
 
 class TodoBuilder(dependency: TodoDependency) : Builder<TodoDependency>(dependency), TodoBuildable {
-    override fun build(listener: TodoListener, userName: String): ViewableRouting {
+    override fun build(listener: TodoListener): ViewableRouting {
         val view = dependency.makeTodoView()
-        return TodoRouter(TodoInteractor(view, dependency.todoRepository, listener, userName), view)
+        val interactor = TodoInteractor(view, dependency.makeTodoUseCases(), dependency.observeCurrentUserUseCase, listener)
+        return TodoRouter(interactor, view)
     }
 }
 
 /**
- * 활성화될 때 저장소에서 목록을 불러온다. 요청은 활성 구간에 묶여 있어 RIB이 떨어지면 취소된다.
- * 불러온 목록은 RIB이 붙어 있는 동안 유지된다. 설정 화면에 가려졌다 돌아와도 다시 불러오지 않는다.
+ * 활성화될 때 목록을 불러온다. 요청은 활성 구간에 묶여 있어 RIB이 떨어지면 취소된다.
+ * 목록은 Repository 캐시가 갖고 이 Interactor는 구독만 한다. 설정 화면에 가려졌다 돌아와도 다시 불러오지 않는다.
  */
 class TodoInteractor(
     presenter: TodoViewContract,
-    private val repository: TodoRepository,
+    private val useCases: TodoUseCases,
+    private val observeCurrentUserUseCase: ObserveCurrentUserUseCase,
     private val listener: TodoListener,
-    private val userName: String,
 ) : PresentableInteractor<TodoViewContract>(presenter) {
+    private var userName = ""
+
     /** null이면 아직 불러오지 못했다. */
     private var items: List<TodoItem>? = null
     private var isLoading = false
     private var errorMessage: String? = null
 
-    /** 플랫폼 입력의 결과 문구. [render]가 한 번 내보내면 지운다. */
+    /** 플랫폼 입력의 결과 문구. 다음 사용자 동작이 지운다. */
     private var notice: String? = null
 
     override fun didBecomeActive() {
         presenter.actions = ActionListener(::handle)
+        coroutineScope.launch {
+            observeCurrentUserUseCase.execute().collect { user ->
+                userName = user?.name?.value.orEmpty()
+                render()
+            }
+        }
+        coroutineScope.launch {
+            useCases.observe.execute().collect { todos ->
+                items = todos.map(Todo::toItem)
+                render()
+            }
+        }
         if (items == null) load() else render()
     }
 
@@ -43,6 +62,7 @@ class TodoInteractor(
     }
 
     private fun handle(action: TodoViewAction) {
+        notice = null
         when (action) {
             is TodoViewAction.ToggleTapped -> didToggle(action.id)
             TodoViewAction.SettingsTapped -> didTapSettings()
@@ -53,10 +73,9 @@ class TodoInteractor(
     }
 
     private fun didToggle(id: Int) {
-        val current = items
-        require(current != null && current.any { it.id == id }) { "Unknown todo id: $id" }
-        items = current.map { if (it.id == id) it.copy(isDone = !it.isDone) else it }
-        render()
+        // 뷰가 보낸 id는 그린 목록에 있어야 한다. 계약 위반은 뷰 호출 자리에서 바로 실패시킨다.
+        require(items.orEmpty().any { it.id == id }) { "Unknown todo id: $id" }
+        coroutineScope.launch { useCases.toggle.execute(id) }
     }
 
     private fun didTapSettings() {
@@ -68,21 +87,14 @@ class TodoInteractor(
         render()
     }
 
-    /** 줄마다 앞뒤 공백을 지우고 빈 줄을 건너뛰어 할 일로 더한다. 한 번에 [MAX_IMPORTED_TODOS]개까지다. */
     private fun didReceiveFile(name: String, text: String) {
-        val current = items
-        if (current == null) {
-            // 뒤이어 불러온 목록이 덮어쓰므로 불러오기 전에는 더하지 않는다.
-            notice = NOT_LOADED
+        coroutineScope.launch {
+            notice = when (val result = useCases.add.execute(text)) {
+                AddTodosResult.NotLoaded -> NOT_LOADED
+                is AddTodosResult.Added -> importNotice(name, result.added, result.skipped)
+            }
             render()
-            return
         }
-        val titles = text.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
-        val added = titles.take(MAX_IMPORTED_TODOS)
-        val firstId = (current.maxOfOrNull { it.id } ?: 0) + 1
-        items = current + added.mapIndexed { index, title -> TodoItem(firstId + index, title, isDone = false) }
-        notice = importNotice(name, added.size, skipped = titles.size - added.size)
-        render()
     }
 
     /** 이미 불러오는 중이면 요청을 하나 더 보내지 않는다. */
@@ -97,11 +109,11 @@ class TodoInteractor(
         render()
         coroutineScope.launch {
             // 취소(CancellationException)는 잡지 않는다. 비활성화되면 그대로 끝난다.
-            val loaded = try {
-                repository.fetchTodos()
-            } catch (e: TodoRepositoryException.Unavailable) {
-                null
-            } catch (e: TodoRepositoryException.Unauthorized) {
+            try {
+                useCases.load.execute()
+            } catch (e: TodoException.Unavailable) {
+                errorMessage = LOAD_ERROR
+            } catch (e: TodoException.Unauthorized) {
                 // 다시 시도해도 같으므로 오류 문구 없이 로딩만 끄고, 다시 로그인할지는 부모가 정한다.
                 isLoading = false
                 render()
@@ -109,7 +121,6 @@ class TodoInteractor(
                 return@launch
             }
             isLoading = false
-            if (loaded == null) errorMessage = LOAD_ERROR else items = loaded
             render()
         }
     }
@@ -125,7 +136,6 @@ class TodoInteractor(
                 notice = notice,
             ),
         )
-        notice = null
     }
 
     companion object {
@@ -134,9 +144,6 @@ class TodoInteractor(
         const val COPY_FAILED: String = "목록을 복사하지 못했습니다"
         const val NOT_LOADED: String = "목록을 불러온 뒤에 파일을 더하세요"
 
-        /** 한 파일에서 한 번에 더하는 최대 개수. 뷰는 파일의 앞부분만 읽어 넘긴다. */
-        const val MAX_IMPORTED_TODOS: Int = 100
-
         private fun importNotice(name: String, added: Int, skipped: Int): String = when {
             added == 0 -> "${name}에 더할 줄이 없습니다"
             skipped == 0 -> "${name}에서 ${added}개를 더했습니다"
@@ -144,6 +151,9 @@ class TodoInteractor(
         }
     }
 }
+
+/** Entity → 화면 항목. 변환은 Interactor 한 곳에서 한다(ADR-0029). */
+private fun Todo.toItem(): TodoItem = TodoItem(id = id, title = title, isDone = isDone)
 
 class TodoRouter(interactor: TodoInteractor, view: TodoViewContract) :
     ViewableRouter<TodoInteractor, TodoViewContract>(interactor, view)

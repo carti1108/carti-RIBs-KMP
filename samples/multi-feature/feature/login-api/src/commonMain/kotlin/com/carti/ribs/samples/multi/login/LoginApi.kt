@@ -5,6 +5,7 @@ package com.carti.ribs.samples.multi.login
 import com.carti.ribs.Dependency
 import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouting
+import com.carti.ribs.samples.multi.auth.domain.SignInUseCase
 import kotlinx.serialization.Serializable
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -29,14 +30,20 @@ sealed interface LoginViewAction {
 /** 뷰 계약(ADR-0027). 메인 스레드에서만 불린다(ADR-0007). */
 typealias LoginViewContract = StateView<LoginViewState, LoginViewAction>
 
-/** 부모가 제공해야 하는 의존성. */
-interface LoginDependency : Dependency {
+/** 플랫폼이 구현하는 부분. 뷰만 만든다. */
+interface LoginViewFactory {
     fun makeLoginView(): LoginViewContract
+}
+
+/** 부모가 제공해야 하는 의존성. UseCase는 조립하는 쪽(app-root)이 넣는다(ADR-0029). */
+interface LoginDependency : Dependency, LoginViewFactory {
+    val signInUseCase: SignInUseCase
 }
 
 /** 자식 → 부모: 사용자 의도. */
 interface LoginListener {
-    fun didLogin(userName: String)
+    /** 현재 사용자가 정해졌다. 이름은 `ObserveCurrentUserUseCase`로 본다. */
+    fun didLogin()
     fun didRequestSignup()
 }
 

@@ -52,11 +52,13 @@ class MultiFeatureChannelAppTest {
         startAtLogin()
 
         act(screenOf("Login"), """{"kind":"loginTapped","rawName":"kim"}""")
-
-        assertTrue(mounted("Todo", parent = "1", slot = "main"), "$messages")
         val write = lastRequest()
         assertEquals("write", write.method)
         assertEquals("""{"key":"session.userName","value":"kim"}""", write.args.toString())
+
+        // 저장이 끝나야 로그인 UseCase가 끝나고 할 일로 간다(ADR-0029).
+        respond(write.requestId, """{"kind":"success"}""")
+        assertTrue(mounted("Todo", parent = "1", slot = "main"), "$messages")
     }
 
     @Test

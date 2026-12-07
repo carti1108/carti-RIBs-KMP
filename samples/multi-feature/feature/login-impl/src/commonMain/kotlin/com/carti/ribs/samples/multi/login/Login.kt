@@ -6,17 +6,21 @@ import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
 import com.carti.ribs.ViewableRouting
 import com.carti.ribs.checkMainThread
+import com.carti.ribs.samples.multi.auth.domain.SignInResult
+import com.carti.ribs.samples.multi.auth.domain.SignInUseCase
+import kotlinx.coroutines.launch
 
 class LoginBuilder(dependency: LoginDependency) : Builder<LoginDependency>(dependency), LoginBuildable {
     override fun build(listener: LoginListener): ViewableRouting {
         val view = dependency.makeLoginView()
-        return LoginRouter(LoginInteractor(view, listener), view)
+        return LoginRouter(LoginInteractor(view, dependency.signInUseCase, listener), view)
     }
 }
 
-/** 이름을 다듬어 비었으면 오류를, 아니면 로그인 의도를 부모에게 알린다. 라우팅은 부모가 정한다. */
+/** 로그인 UseCase가 이름을 거절하면 오류를, 받아들이면 부모에게 알린다. 라우팅은 부모가 정한다. */
 class LoginInteractor(
     presenter: LoginViewContract,
+    private val signInUseCase: SignInUseCase,
     private val listener: LoginListener,
 ) : PresentableInteractor<LoginViewContract>(presenter) {
     override fun didBecomeActive() {
@@ -36,13 +40,15 @@ class LoginInteractor(
     }
 
     private fun didTapLogin(rawName: String) {
-        val name = rawName.trim()
-        if (name.isEmpty()) {
-            render(LoginViewState(errorMessage = EMPTY_NAME_ERROR))
-            return
+        coroutineScope.launch {
+            when (signInUseCase.execute(rawName)) {
+                SignInResult.InvalidName -> render(LoginViewState(errorMessage = EMPTY_NAME_ERROR))
+                is SignInResult.SignedIn -> {
+                    render(LoginViewState())
+                    listener.didLogin()
+                }
+            }
         }
-        render(LoginViewState())
-        listener.didLogin(name)
     }
 
     private fun didTapSignup() {

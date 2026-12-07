@@ -21,6 +21,8 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             api(project(":ribs-core"))
+            api(project(":samples:multi-feature:core:domain:auth-domain"))
+            api(project(":samples:multi-feature:core:domain:todo-domain"))
             // 뷰 계약의 상태·액션은 @Serializable이고 그대로 wire 타입이다(ADR-0027).
             api(libs.kotlinx.serialization.json)
         }

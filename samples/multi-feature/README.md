@@ -21,7 +21,7 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 화면 흐름: 로그인 ⇄ 가입 → 할 일 → 설정(할 일 위에 겹침) → 로그아웃. 설정을 닫으면 할 일 RIB이 붙어 있던 그대로 돌아옵니다.
 
-할 일 목록은 RIB이 활성화될 때 `TodoRepository`에서 불러옵니다. 실패하면 오류와 다시 시도 버튼을 보여 주고, RIB이 떨어지면 요청이 취소됩니다. 서버가 401을 주면 오류 없이 로그인 화면으로 돌아갑니다(ADR-0015).
+할 일 목록은 RIB이 활성화될 때 `LoadTodosUseCase`로 불러오고 `ObserveTodosUseCase`로 구독합니다. 목록 캐시는 할 일 RIB을 붙일 때마다 새로 만드는 `TodoRepositoryImpl`에 있습니다. 실패하면 오류와 다시 시도 버튼을 보여 주고, RIB이 떨어지면 요청이 취소됩니다. 서버가 401을 주면 오류 없이 로그인 화면으로 돌아갑니다(ADR-0015).
 
 웹 할 일 화면은 목록 복사(클립보드)와 텍스트 파일 선택·끌어다 놓기를 지원합니다. 뷰가 브라우저 API를 부르고 결과 하나만 코어에 넘깁니다. 파일은 앞 64KB만 읽고 한 번에 100줄까지 더합니다(ADR-0016). 서버 주소를 주면 Ktor로 실제 요청을 보내고, 주지 않으면 네트워크 없이 `SampleTodoServer`의 JSON을 씁니다(ADR-0012, ADR-0013).
 
@@ -35,7 +35,8 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 - 피처끼리는 서로를 모릅니다. 루트 Router는 `-api`의 `XxxBuildable`과 `ViewableRouting`만 보고, impl의 Builder는 `MultiFeatureApp`에서 넣습니다.
 - 피처마다 `XxxDependency`에 자기 뷰 생성 함수를 선언하고, `RootDependency`는 그것들을 합치기만 합니다. 플랫폼은 `RootDependency` 하나를 구현합니다.
-- 피처는 데이터 계층을 모릅니다. 할 일 피처는 `todo-api`의 `TodoRepository`만 보고, 구현은 `MultiFeatureApp`이 Core의 `TodoRemoteDataSource`로 만들어 넣습니다. Core 계층 구조는 ADR-0029이고, 피처가 UseCase를 쓰도록 바꾸는 작업은 이슈 #57에서 진행 중입니다. 그래서 `RootDependency`는 할 일 피처의 뷰 부분(`TodoViewFactory`)만 받습니다.
+- 피처는 Domain의 UseCase와 Entity만 봅니다(ADR-0029). Repository·DataSource 구현과 `UseCaseImpl`은 `MultiFeatureApp`(Composition Root)만 만듭니다. 그래서 `RootDependency`는 피처마다 뷰 부분(`XxxViewFactory`)만 받습니다.
+- 로그인·가입은 세션 저장이 끝난 뒤 할 일 화면으로 넘어갑니다. 저장에 실패해도 넘어갑니다.
 - iOS 프레임워크는 하나만 만듭니다. 피처별로 나누면 Kotlin 런타임과 `ribs-core` 타입이 프레임워크마다 따로 생겨 트리를 연결할 수 없습니다. 대신 Swift 쪽을 Tuist 정적 프레임워크로 피처별로 나눕니다.
 
 ## 실행

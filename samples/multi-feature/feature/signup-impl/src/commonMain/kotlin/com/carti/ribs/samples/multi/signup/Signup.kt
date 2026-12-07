@@ -6,16 +6,20 @@ import com.carti.ribs.PresentableInteractor
 import com.carti.ribs.ViewableRouter
 import com.carti.ribs.ViewableRouting
 import com.carti.ribs.checkMainThread
+import com.carti.ribs.samples.multi.auth.domain.SignInResult
+import com.carti.ribs.samples.multi.auth.domain.SignUpUseCase
+import kotlinx.coroutines.launch
 
 class SignupBuilder(dependency: SignupDependency) : Builder<SignupDependency>(dependency), SignupBuildable {
     override fun build(listener: SignupListener): ViewableRouting {
         val view = dependency.makeSignupView()
-        return SignupRouter(SignupInteractor(view, listener), view)
+        return SignupRouter(SignupInteractor(view, dependency.signUpUseCase, listener), view)
     }
 }
 
 class SignupInteractor(
     presenter: SignupViewContract,
+    private val signUpUseCase: SignUpUseCase,
     private val listener: SignupListener,
 ) : PresentableInteractor<SignupViewContract>(presenter) {
     override fun didBecomeActive() {
@@ -35,13 +39,15 @@ class SignupInteractor(
     }
 
     private fun didTapSignup(rawName: String) {
-        val name = rawName.trim()
-        if (name.isEmpty()) {
-            render(SignupViewState(errorMessage = EMPTY_NAME_ERROR))
-            return
+        coroutineScope.launch {
+            when (signUpUseCase.execute(rawName)) {
+                SignInResult.InvalidName -> render(SignupViewState(errorMessage = EMPTY_NAME_ERROR))
+                is SignInResult.SignedIn -> {
+                    render(SignupViewState())
+                    listener.didSignUp()
+                }
+            }
         }
-        render(SignupViewState())
-        listener.didSignUp(name)
     }
 
     private fun didTapCancel() {

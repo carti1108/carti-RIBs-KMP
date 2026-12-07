@@ -5,6 +5,7 @@ package com.carti.ribs.samples.multi.settings
 import com.carti.ribs.Dependency
 import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouting
+import com.carti.ribs.samples.multi.auth.domain.ObserveCurrentUserUseCase
 import kotlinx.serialization.Serializable
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -28,8 +29,13 @@ sealed interface SettingsViewAction {
 /** 뷰 계약(ADR-0027). */
 typealias SettingsViewContract = StateView<SettingsViewState, SettingsViewAction>
 
-interface SettingsDependency : Dependency {
+/** 플랫폼이 구현하는 부분. 뷰만 만든다. */
+interface SettingsViewFactory {
     fun makeSettingsView(): SettingsViewContract
+}
+
+interface SettingsDependency : Dependency, SettingsViewFactory {
+    val observeCurrentUserUseCase: ObserveCurrentUserUseCase
 }
 
 interface SettingsListener {
@@ -38,5 +44,5 @@ interface SettingsListener {
 }
 
 interface SettingsBuildable {
-    fun build(listener: SettingsListener, userName: String): ViewableRouting
+    fun build(listener: SettingsListener): ViewableRouting
 }

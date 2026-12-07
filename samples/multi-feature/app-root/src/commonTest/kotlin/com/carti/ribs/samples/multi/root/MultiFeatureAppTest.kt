@@ -15,9 +15,10 @@ import com.carti.ribs.samples.multi.signup.SignupViewAction
 import com.carti.ribs.samples.multi.signup.SignupViewContract
 import com.carti.ribs.samples.multi.signup.SignupViewState
 import com.carti.ribs.samples.multi.todo.TodoItem
+import com.carti.ribs.samples.multi.todo.data.TodoDto
+import com.carti.ribs.samples.multi.todo.data.TodoRemoteDataSource
+import com.carti.ribs.samples.multi.todo.data.TodoRemoteException
 import com.carti.ribs.samples.multi.todo.TodoViewAction
-import com.carti.ribs.samples.multi.todo.TodoRepository
-import com.carti.ribs.samples.multi.todo.TodoRepositoryException
 import com.carti.ribs.samples.multi.todo.TodoViewContract
 import com.carti.ribs.samples.multi.todo.TodoViewState
 import kotlinx.coroutines.CancellationException
@@ -39,7 +40,7 @@ import kotlin.test.assertTrue
 class MultiFeatureAppTest {
     private lateinit var dispatcher: TestDispatcher
     private lateinit var views: FakeViews
-    private lateinit var repository: FakeTodoRepository
+    private lateinit var repository: FakeTodoRemote
     private lateinit var app: MultiFeatureApp
 
     @BeforeTest
@@ -47,9 +48,10 @@ class MultiFeatureAppTest {
         dispatcher = StandardTestDispatcher()
         RibCoroutinesConfig.dispatchers = SingleDispatcher(dispatcher)
         views = FakeViews()
-        repository = FakeTodoRepository()
+        repository = FakeTodoRemote()
         app = MultiFeatureApp(views, repository)
         app.start(views.host)
+        dispatcher.scheduler.advanceUntilIdle()
     }
 
     @AfterTest
@@ -68,6 +70,7 @@ class MultiFeatureAppTest {
         val login = views.root.current as FakeLoginView
 
         login.actions!!.onAction(LoginViewAction.LoginTapped("  "))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(EMPTY_NAME_ERROR, login.state.errorMessage)
         assertIs<FakeLoginView>(views.root.current)
@@ -89,6 +92,7 @@ class MultiFeatureAppTest {
         val id = todo.state!!.items.first().id
 
         todo.actions!!.onAction(TodoViewAction.ToggleTapped(id))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(todo.state!!.items.first { it.id == id }.isDone)
     }
@@ -96,9 +100,11 @@ class MultiFeatureAppTest {
     @Test
     fun signupCancelReturnsToLogin() {
         (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         val signup = assertIs<FakeSignupView>(views.root.current)
 
         signup.actions!!.onAction(SignupViewAction.CancelTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertIs<FakeLoginView>(views.root.current)
         assertEquals(1, views.root.screens.size)
@@ -107,9 +113,11 @@ class MultiFeatureAppTest {
     @Test
     fun signupWithNameShowsTodo() {
         (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         val signup = views.root.current as FakeSignupView
 
         signup.actions!!.onAction(SignupViewAction.SignupTapped("lee"))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals("lee", assertIs<FakeTodoView>(views.root.current).state!!.userName)
     }
@@ -117,9 +125,11 @@ class MultiFeatureAppTest {
     @Test
     fun signupBlankNameShowsError() {
         (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         val signup = views.root.current as FakeSignupView
 
         signup.actions!!.onAction(SignupViewAction.SignupTapped(""))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(EMPTY_NAME_ERROR, signup.state.errorMessage)
         assertIs<FakeSignupView>(views.root.current)
@@ -130,13 +140,16 @@ class MultiFeatureAppTest {
         val todo = login("kim")
         val id = todo.state!!.items.first().id
         todo.actions!!.onAction(TodoViewAction.ToggleTapped(id))
+        dispatcher.scheduler.advanceUntilIdle()
 
         todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         val settings = assertIs<FakeSettingsView>(views.root.current)
         assertEquals("kim", settings.state!!.userName)
         assertFalse(todo in views.root.screens)
 
         settings.actions!!.onAction(SettingsViewAction.CloseTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(todo, views.root.current)
         assertTrue(todo.state!!.items.first { it.id == id }.isDone)
@@ -146,6 +159,7 @@ class MultiFeatureAppTest {
     fun backPressClosesSettingsThenFallsThrough() {
         val todo = login("kim")
         todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(app.handleBackPress())
         assertEquals(todo, views.root.current)
@@ -155,6 +169,7 @@ class MultiFeatureAppTest {
     @Test
     fun backPressCancelsSignup() {
         (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.SignupTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(app.handleBackPress())
         assertIs<FakeLoginView>(views.root.current)
@@ -164,9 +179,11 @@ class MultiFeatureAppTest {
     fun logoutReturnsToLoginAndClearsScreens() {
         val todo = login("kim")
         todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         val settings = views.root.current as FakeSettingsView
 
         settings.actions!!.onAction(SettingsViewAction.LogoutTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertIs<FakeLoginView>(views.root.current)
         assertEquals(1, views.root.screens.size)
@@ -176,17 +193,18 @@ class MultiFeatureAppTest {
 
     @Test
     fun todoShowsLoadingUntilRepositoryAnswers() {
-        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped("kim"))
-        val todo = views.root.current as FakeTodoView
+        repository.gate = CompletableDeferred()
+        val todo = login("kim")
 
         assertTrue(todo.state!!.isLoading)
         assertTrue(todo.state!!.items.isEmpty())
 
+        repository.gate!!.complete(Unit)
         dispatcher.scheduler.advanceUntilIdle()
 
         assertFalse(todo.state!!.isLoading)
         assertNull(todo.state!!.errorMessage)
-        assertEquals(FakeTodoRepository.ITEMS, todo.state!!.items.toList())
+        assertEquals(FakeTodoRemote.ITEMS, todo.state!!.items.toList())
         assertEquals(1, repository.calls)
     }
 
@@ -204,7 +222,7 @@ class MultiFeatureAppTest {
         assertNull(todo.state!!.errorMessage)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertEquals(FakeTodoRepository.ITEMS, todo.state!!.items.toList())
+        assertEquals(FakeTodoRemote.ITEMS, todo.state!!.items.toList())
         assertEquals(2, repository.calls)
     }
 
@@ -213,12 +231,15 @@ class MultiFeatureAppTest {
         val todo = login("kim")
 
         todo.actions!!.onAction(TodoViewAction.ListCopied(succeeded = true))
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals(COPIED, todo.state!!.notice)
 
         todo.actions!!.onAction(TodoViewAction.ListCopied(succeeded = false))
+        dispatcher.scheduler.advanceUntilIdle()
         assertEquals(COPY_FAILED, todo.state!!.notice)
 
         todo.actions!!.onAction(TodoViewAction.ToggleTapped(todo.state!!.items.first().id))
+        dispatcher.scheduler.advanceUntilIdle()
         assertNull(todo.state!!.notice)
     }
 
@@ -227,6 +248,7 @@ class MultiFeatureAppTest {
         val todo = login("kim")
 
         todo.actions!!.onAction(TodoViewAction.FileReceived("할일.txt", "  빨래 \r\n\n\t청소\n   \n"))
+        dispatcher.scheduler.advanceUntilIdle()
 
         val items = todo.state!!.items.toList()
         assertEquals(listOf("우유 사기", "운동하기", "빨래", "청소"), items.map { it.title })
@@ -241,6 +263,7 @@ class MultiFeatureAppTest {
         val lines = (1..105).joinToString("\n") { "항목 $it" }
 
         todo.actions!!.onAction(TodoViewAction.FileReceived("많음.txt", lines))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(2 + 100, todo.state!!.items.size)
         assertEquals("항목 100", todo.state!!.items.last().title)
@@ -252,6 +275,7 @@ class MultiFeatureAppTest {
         val todo = login("kim")
 
         todo.actions!!.onAction(TodoViewAction.FileReceived("빈.txt", " \n\n"))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(2, todo.state!!.items.size)
         assertEquals("빈.txt에 더할 줄이 없습니다", todo.state!!.notice)
@@ -263,20 +287,22 @@ class MultiFeatureAppTest {
         val todo = login("kim")
 
         todo.actions!!.onAction(TodoViewAction.FileReceived("할일.txt", "빨래"))
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(todo.state!!.items.isEmpty())
         assertEquals("목록을 불러온 뒤에 파일을 더하세요", todo.state!!.notice)
         repository.gate!!.complete(Unit)
         dispatcher.scheduler.advanceUntilIdle()
-        assertEquals(FakeTodoRepository.ITEMS, todo.state!!.items.toList())
+        assertEquals(FakeTodoRemote.ITEMS, todo.state!!.items.toList())
     }
 
     @Test
     fun unauthorizedReturnsToLoginWithoutShowingError() {
-        repository.failure = TodoRepositoryException.Unauthorized("가짜 401")
-        (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped("kim"))
-        val todo = views.root.current as FakeTodoView
+        repository.failure = TodoRemoteException.Unauthorized("가짜 401")
+        repository.gate = CompletableDeferred()
+        val todo = login("kim")
 
+        repository.gate!!.complete(Unit)
         dispatcher.scheduler.advanceUntilIdle()
 
         assertIs<FakeLoginView>(views.root.current)
@@ -293,6 +319,7 @@ class MultiFeatureAppTest {
 
         todo.actions!!.onAction(TodoViewAction.RetryTapped)
         dispatcher.scheduler.advanceUntilIdle()
+        dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.calls)
     }
@@ -302,8 +329,10 @@ class MultiFeatureAppTest {
         repository.gate = CompletableDeferred()
         val todo = login("kim")
         todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        dispatcher.scheduler.advanceUntilIdle()
 
         (views.root.current as FakeSettingsView).actions!!.onAction(SettingsViewAction.LogoutTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         dispatcher.scheduler.advanceUntilIdle()
 
         assertTrue(repository.cancelled)
@@ -314,7 +343,9 @@ class MultiFeatureAppTest {
     fun settingsCloseDoesNotReloadTodos() {
         val todo = login("kim")
         todo.actions!!.onAction(TodoViewAction.SettingsTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         (views.root.current as FakeSettingsView).actions!!.onAction(SettingsViewAction.CloseTapped)
+        dispatcher.scheduler.advanceUntilIdle()
         dispatcher.scheduler.advanceUntilIdle()
 
         assertEquals(1, repository.calls)
@@ -346,15 +377,15 @@ class MultiFeatureAppTest {
 }
 
 /** [gate]가 있으면 완료될 때까지 기다린다. [failuresLeft]번은 실패한다. */
-internal class FakeTodoRepository : TodoRepository {
+internal class FakeTodoRemote : TodoRemoteDataSource {
     var gate: CompletableDeferred<Unit>? = null
     var failuresLeft = 0
     /** 있으면 매번 이것을 던진다. */
-    var failure: TodoRepositoryException? = null
+    var failure: TodoRemoteException? = null
     var calls = 0
     var cancelled = false
 
-    override suspend fun fetchTodos(): List<TodoItem> {
+    override suspend fun fetchTodos(): List<TodoDto> {
         calls++
         try {
             gate?.await()
@@ -365,9 +396,9 @@ internal class FakeTodoRepository : TodoRepository {
         failure?.let { throw it }
         if (failuresLeft > 0) {
             failuresLeft--
-            throw TodoRepositoryException.Unavailable("가짜 실패")
+            throw TodoRemoteException.Failed("가짜 실패")
         }
-        return ITEMS
+        return ITEMS.map { TodoDto(it.id, it.title, it.isDone) }
     }
 
     companion object {
