@@ -1,12 +1,12 @@
 package com.carti.ribs.samples.multi.android
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.carti.ribs.samples.multi.todo.data.BearerTokenTransport
-import com.carti.ribs.samples.multi.todo.data.HttpRequest
-import com.carti.ribs.samples.multi.todo.data.KtorHttpTransport
-import com.carti.ribs.samples.multi.todo.data.RequestMethod
-import com.carti.ribs.samples.multi.todo.data.TodoApiClient
-import com.carti.ribs.samples.multi.todo.data.TodoApiException
+import com.carti.ribs.samples.multi.network.BearerTokenTransport
+import com.carti.ribs.samples.multi.network.HttpRequest
+import com.carti.ribs.samples.multi.network.KtorHttpTransport
+import com.carti.ribs.samples.multi.network.RequestMethod
+import com.carti.ribs.samples.multi.todo.infrastructure.TodoApiClient
+import com.carti.ribs.samples.multi.todo.infrastructure.TodoApiException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals

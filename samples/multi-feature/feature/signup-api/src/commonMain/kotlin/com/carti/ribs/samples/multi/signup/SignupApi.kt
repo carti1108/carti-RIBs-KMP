@@ -5,6 +5,7 @@ package com.carti.ribs.samples.multi.signup
 import com.carti.ribs.Dependency
 import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouting
+import com.carti.ribs.samples.multi.auth.domain.SignUpUseCase
 import kotlinx.serialization.Serializable
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -28,12 +29,18 @@ sealed interface SignupViewAction {
 /** 뷰 계약(ADR-0027). */
 typealias SignupViewContract = StateView<SignupViewState, SignupViewAction>
 
-interface SignupDependency : Dependency {
+/** 플랫폼이 구현하는 부분. 뷰만 만든다. */
+interface SignupViewFactory {
     fun makeSignupView(): SignupViewContract
 }
 
+interface SignupDependency : Dependency, SignupViewFactory {
+    val signUpUseCase: SignUpUseCase
+}
+
 interface SignupListener {
-    fun didSignUp(userName: String)
+    /** 현재 사용자가 정해졌다. */
+    fun didSignUp()
     fun didCancelSignup()
 }
 

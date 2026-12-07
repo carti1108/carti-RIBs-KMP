@@ -5,6 +5,11 @@ package com.carti.ribs.samples.multi.todo
 import com.carti.ribs.Dependency
 import com.carti.ribs.StateView
 import com.carti.ribs.ViewableRouting
+import com.carti.ribs.samples.multi.auth.domain.ObserveCurrentUserUseCase
+import com.carti.ribs.samples.multi.todo.domain.AddTodosUseCase
+import com.carti.ribs.samples.multi.todo.domain.LoadTodosUseCase
+import com.carti.ribs.samples.multi.todo.domain.ObserveTodosUseCase
+import com.carti.ribs.samples.multi.todo.domain.ToggleTodoUseCase
 import kotlinx.serialization.Serializable
 import kotlin.js.ExperimentalJsExport
 import kotlin.js.JsExport
@@ -57,25 +62,15 @@ sealed interface TodoViewAction {
 typealias TodoViewContract = StateView<TodoViewState, TodoViewAction>
 
 /**
- * 할 일 목록 저장소. 피처는 이 인터페이스만 알고 구현(todo-data)은 모른다(ADR-0012).
- * 구현은 조립 모듈(app-root)이 넣는다.
+ * 할 일 화면 하나가 쓰는 UseCase 한 벌. 같은 Repository 인스턴스를 공유한다.
+ * 목록 캐시의 수명은 이 한 벌을 만든 쪽이 정한다(ADR-0029).
  */
-interface TodoRepository {
-    /**
-     * 목록을 가져온다. 호출한 코루틴이 취소되면 `CancellationException`이 그대로 올라온다.
-     * 그 밖의 실패는 [TodoRepositoryException]으로 던진다.
-     */
-    suspend fun fetchTodos(): List<TodoItem>
-}
-
-/** 피처가 다르게 다루는 실패만 나눈다. 원인은 [cause]에 남긴다. */
-sealed class TodoRepositoryException(message: String, cause: Throwable?) : Exception(message, cause) {
-    /** 지금은 가져올 수 없다. 다시 시도할 수 있다. */
-    class Unavailable(message: String, cause: Throwable? = null) : TodoRepositoryException(message, cause)
-
-    /** 인증이 거절됐다(토큰 만료 등). 다시 시도해도 같다. 피처는 부모에게 다시 로그인을 요청한다. */
-    class Unauthorized(message: String, cause: Throwable? = null) : TodoRepositoryException(message, cause)
-}
+class TodoUseCases(
+    val load: LoadTodosUseCase,
+    val observe: ObserveTodosUseCase,
+    val toggle: ToggleTodoUseCase,
+    val add: AddTodosUseCase,
+)
 
 /** 플랫폼이 구현하는 부분. 뷰만 만든다. */
 interface TodoViewFactory {
@@ -83,16 +78,19 @@ interface TodoViewFactory {
 }
 
 interface TodoDependency : Dependency, TodoViewFactory {
-    val todoRepository: TodoRepository
+    val observeCurrentUserUseCase: ObserveCurrentUserUseCase
+
+    /** 붙일 때마다 부른다. 새 Repository로 만든 한 벌을 돌려주어 목록 캐시가 할 일 RIB과 함께 사라진다. */
+    fun makeTodoUseCases(): TodoUseCases
 }
 
 interface TodoListener {
     fun didRequestSettings()
 
-    /** 저장소가 인증 거절을 알렸다. 다시 로그인해야 한다. */
+    /** 목록 요청이 인증 거절됐다. 다시 로그인해야 한다. */
     fun didRequireSignIn()
 }
 
 interface TodoBuildable {
-    fun build(listener: TodoListener, userName: String): ViewableRouting
+    fun build(listener: TodoListener): ViewableRouting
 }

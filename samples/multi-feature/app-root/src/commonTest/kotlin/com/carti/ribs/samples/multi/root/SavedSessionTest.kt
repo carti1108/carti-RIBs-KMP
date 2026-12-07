@@ -52,7 +52,7 @@ class SavedSessionTest {
         start()
 
         val read = recorder.next<Read>()
-        assertEquals(Read(SavedSession.USER_NAME_KEY), read.request)
+        assertEquals(Read(USER_NAME_KEY), read.request)
         answer { read.respond(SecureReadResult.Found("kim")) }
 
         val todo = assertIs<FakeTodoView>(views.root.current)
@@ -94,7 +94,7 @@ class SavedSessionTest {
         (views.root.current as FakeLoginView).actions!!.onAction(LoginViewAction.LoginTapped(" kim "))
         dispatcher.scheduler.runCurrent()
         val save = recorder.next<Write>()
-        assertEquals(Write(SavedSession.USER_NAME_KEY, "kim"), save.request)
+        assertEquals(Write(USER_NAME_KEY, "kim"), save.request)
         answer { save.respond(SecureWriteResult.Done) }
         assertIs<FakeTodoView>(views.root.current)
 
@@ -111,10 +111,10 @@ class SavedSessionTest {
 
         assertEquals(
             listOf(
-                Read(SavedSession.USER_NAME_KEY),
-                Write(SavedSession.USER_NAME_KEY, "kim"),
-                Delete(SavedSession.USER_NAME_KEY),
-                Write(SavedSession.USER_NAME_KEY, "lee"),
+                Read(USER_NAME_KEY),
+                Write(USER_NAME_KEY, "kim"),
+                Delete(USER_NAME_KEY),
+                Write(USER_NAME_KEY, "lee"),
             ),
             recorder.requests,
         )
@@ -149,7 +149,7 @@ class SavedSessionTest {
 
     /** 앱을 시작하고 저장소 읽기 요청이 나갈 때까지 돌린다. */
     private fun start() {
-        app = MultiFeatureApp(views, FakeTodoRepository(), RecordingSecureStorage(recorder)).also { it.start(views.host) }
+        app = MultiFeatureApp(views, FakeTodoRemote(), RecordingSecureStorage(recorder)).also { it.start(views.host) }
         dispatcher.scheduler.runCurrent()
     }
 
@@ -164,6 +164,8 @@ class SavedSessionTest {
         dispatcher.scheduler.advanceUntilIdle()
     }
 }
+
+private const val USER_NAME_KEY = "session.userName"
 
 private data class Read(val key: String) : ShellRequest<SecureReadResult>
 private data class Write(val key: String, val value: String) : ShellRequest<SecureWriteResult>

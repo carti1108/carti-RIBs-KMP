@@ -9,3 +9,4 @@ plugins {
 }
 
 apply(from = "gradle/scaffold.gradle.kts")
+apply(from = "gradle/module-rules.gradle.kts")

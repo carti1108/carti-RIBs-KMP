@@ -14,6 +14,8 @@ kotlin {
     sourceSets {
         jsMain.dependencies {
             implementation(project(":samples:multi-feature:app-root"))
+            // 화면별 Example(?example=<화면>). UseCase는 Core Testing 대역이다(ADR-0029).
+            implementation(project(":samples:multi-feature:example"))
             implementation(project(":ribs-web"))
         }
     }

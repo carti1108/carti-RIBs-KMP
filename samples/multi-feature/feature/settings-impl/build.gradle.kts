@@ -21,5 +21,12 @@ kotlin {
         commonMain.dependencies {
             api(project(":samples:multi-feature:feature:settings-api"))
         }
+        // Tests(ADR-0029): 자기 -testing과 Core 대역만 쓴다. *-data·*-infrastructure에 의존하지 않는다.
+        commonTest.dependencies {
+            implementation(kotlin("test"))
+            implementation(libs.kotlinx.coroutines.test)
+            implementation(project(":samples:multi-feature:feature:settings-testing"))
+            implementation(project(":samples:multi-feature:core:testing:auth-testing"))
+        }
     }
 }
