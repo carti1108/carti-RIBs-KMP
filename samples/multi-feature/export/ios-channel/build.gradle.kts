@@ -23,7 +23,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(project(":samples:multi-feature:app-root"))
-            implementation(project(":samples:multi-feature:data:secure-storage-channel"))
+            implementation(project(":samples:multi-feature:core:infrastructure:secure-storage-channel-infrastructure"))
             implementation(project(":ribs-channel"))
         }
         commonTest.dependencies {

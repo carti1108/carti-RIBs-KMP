@@ -7,14 +7,14 @@ import com.carti.ribs.samples.multi.settings.SettingsBuilder
 import com.carti.ribs.samples.multi.signup.SignupBuilder
 import com.carti.ribs.samples.multi.todo.TodoBuilder
 import com.carti.ribs.samples.multi.todo.TodoRepository
-import com.carti.ribs.samples.multi.todo.data.KtorHttpTransport
-import com.carti.ribs.samples.multi.todo.data.RemoteTodoRepository
-import com.carti.ribs.samples.multi.todo.data.SampleTodoServer
+import com.carti.ribs.samples.multi.network.KtorHttpTransport
+import com.carti.ribs.samples.multi.todo.infrastructure.SampleTodoServer
+import com.carti.ribs.samples.multi.todo.infrastructure.TodoRemoteDataSourceImpl
 
 /**
  * 플랫폼 진입점. 플랫폼이 구현한 [RootDependency]를 받아 루트 RIB을 만든다.
  * 피처 impl의 Builder를 아는 곳은 여기뿐이다. 루트 Router는 `-api`의 Buildable만 본다.
- * 데이터 계층(todo-data)을 아는 곳도 여기뿐이다. 저장소를 주지 않으면 [SampleTodoServer]를 쓴다(ADR-0012).
+ * Core의 Data·Infrastructure 구현(ADR-0029)을 아는 곳도 여기뿐이다. 저장소를 주지 않으면 [SampleTodoServer]를 쓴다(ADR-0012).
  * 서버 주소를 주면 Ktor로 실제 요청을 보낸다(ADR-0013).
  * 보안 저장소 셸 기능을 주면 로그인한 이름을 저장해 다음 실행에서 로그인을 건너뛴다(ADR-0017). 주지 않으면 저장하지 않는다.
  * 생명주기 호출은 메인 스레드에서 한다(ADR-0005).
@@ -61,6 +61,8 @@ class MultiFeatureApp(
     }
 }
 
-private fun sampleRepository(): TodoRepository = RemoteTodoRepository(SampleTodoServer(), SampleTodoServer.BASE_URL)
+private fun sampleRepository(): TodoRepository =
+    TodoApiRepositoryBridge(TodoRemoteDataSourceImpl(SampleTodoServer(), SampleTodoServer.BASE_URL))
 
-private fun remoteRepository(todoBaseUrl: String): TodoRepository = RemoteTodoRepository(KtorHttpTransport(), todoBaseUrl)
+private fun remoteRepository(todoBaseUrl: String): TodoRepository =
+    TodoApiRepositoryBridge(TodoRemoteDataSourceImpl(KtorHttpTransport(), todoBaseUrl))

@@ -5,10 +5,14 @@
 ```
 feature/<이름>-api    계약: 뷰 계약, Dependency, Listener, Buildable
 feature/<이름>-impl   Builder·Interactor·Router (-api만 의존)
-data/todo-data        todo-api의 TodoRepository 구현. HttpTransport(Ktor), BearerTokenTransport, TodoApiClient, RemoteTodoRepository, SampleTodoServer
-data/secure-storage   보안 저장소 셸 기능(SecureStorage) 인터페이스
-data/secure-storage-channel  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS 채널 앱이 쓴다
-app-root              루트 RIB. impl과 data를 아는 유일한 모듈. MultiFeatureApp
+core/domain/<영역>-domain              Entity, Repository 인터페이스, UseCase (auth, todo)
+core/data/<영역>-data                  Repository 구현, DataSource 인터페이스, DTO→Entity 변환
+core/infrastructure/<영역>-infrastructure  DataSource 구현. todo: TodoApiClient, SampleTodoServer. auth: 보안 저장소에 세션 저장
+core/infrastructure/network-infrastructure  HttpTransport(Ktor), BearerTokenTransport, ProblemDetails
+core/infrastructure/secure-storage-infrastructure  보안 저장소 셸 기능(SecureStorage) 인터페이스
+core/infrastructure/secure-storage-channel-infrastructure  채널을 쓰는 셸용 어댑터(ChannelSecureStorage, ADR-0023). iOS 채널 앱이 쓴다
+core/testing/<영역>-testing             손으로 만든 대역(UseCase Stub·Spy, Repository·DataSource Fake). auth, todo, network
+app-root              루트 RIB. impl과 Core 구현을 아는 유일한 모듈. MultiFeatureApp
 export/web-app        웹 뷰 구현(Kotlin/JS)과 React 앱(react/), Tauri 셸(tauri/)
 android-app           Compose 앱. 묶음 없이 app-root를 바로 의존
 export/ios-channel    iOS용 채널 프레임워크(MultiFeatureChannel). 공개 표면은 MultiFeatureChannelApp 하나
@@ -31,14 +35,16 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 - 피처끼리는 서로를 모릅니다. 루트 Router는 `-api`의 `XxxBuildable`과 `ViewableRouting`만 보고, impl의 Builder는 `MultiFeatureApp`에서 넣습니다.
 - 피처마다 `XxxDependency`에 자기 뷰 생성 함수를 선언하고, `RootDependency`는 그것들을 합치기만 합니다. 플랫폼은 `RootDependency` 하나를 구현합니다.
-- 피처는 데이터 계층을 모릅니다. 할 일 피처는 `todo-api`의 `TodoRepository`만 보고, 구현(`todo-data`)은 `MultiFeatureApp`이 넣습니다. 그래서 `RootDependency`는 할 일 피처의 뷰 부분(`TodoViewFactory`)만 받습니다.
+- 피처는 데이터 계층을 모릅니다. 할 일 피처는 `todo-api`의 `TodoRepository`만 보고, 구현은 `MultiFeatureApp`이 Core의 `TodoRemoteDataSource`로 만들어 넣습니다. Core 계층 구조는 ADR-0029이고, 피처가 UseCase를 쓰도록 바꾸는 작업은 이슈 #57에서 진행 중입니다. 그래서 `RootDependency`는 할 일 피처의 뷰 부분(`TodoViewFactory`)만 받습니다.
 - iOS 프레임워크는 하나만 만듭니다. 피처별로 나누면 Kotlin 런타임과 `ribs-core` 타입이 프레임워크마다 따로 생겨 트리를 연결할 수 없습니다. 대신 Swift 쪽을 Tuist 정적 프레임워크로 피처별로 나눕니다.
 
 ## 실행
 
 ```bash
 ./gradlew :samples:multi-feature:app-root:allTests                     # 공유 흐름(JVM·JS 등)
-./gradlew :samples:multi-feature:data:todo-data:allTests                # 데이터 계층. jsBrowserTest는 ChromeHeadless로 다른 출처 API(127.0.0.1:47821)에 요청
+./gradlew :samples:multi-feature:core:infrastructure:todo-infrastructure:allTests  # 할 일 API. jsBrowserTest는 ChromeHeadless로 다른 출처 API(127.0.0.1:47821)에 요청
+./gradlew :samples:multi-feature:core:infrastructure:network-infrastructure:allTests  # HTTP 전송(Ktor)
+./gradlew :samples:multi-feature:core:data:todo-data:allTests :samples:multi-feature:core:domain:todo-domain:allTests  # Core 계층(auth도 같은 모양)
 ./gradlew :samples:multi-feature:android-app:connectedDebugAndroidTest  # 기기 테스트(Keystore·Ktor). 에뮬레이터 필요, CI에서는 돌리지 않음
 
 cd samples/multi-feature/export/web-app/react

@@ -31,9 +31,17 @@ listOf("login", "signup", "todo", "settings").forEach { feature ->
     include(":samples:multi-feature:feature:$feature-api")
     include(":samples:multi-feature:feature:$feature-impl")
 }
-include(":samples:multi-feature:data:todo-data")
-include(":samples:multi-feature:data:secure-storage")
-include(":samples:multi-feature:data:secure-storage-channel")
+// Core 계층 모듈(ADR-0029). core/<계층>/<영역>-<계층>
+listOf("auth", "todo").forEach { area ->
+    include(":samples:multi-feature:core:domain:$area-domain")
+    include(":samples:multi-feature:core:data:$area-data")
+    include(":samples:multi-feature:core:infrastructure:$area-infrastructure")
+    include(":samples:multi-feature:core:testing:$area-testing")
+}
+listOf("network", "secure-storage", "secure-storage-channel").forEach { tech ->
+    include(":samples:multi-feature:core:infrastructure:$tech-infrastructure")
+}
+include(":samples:multi-feature:core:testing:network-testing")
 include(":samples:multi-feature:app-root")
 include(":samples:multi-feature:export:ios-channel")
 include(":samples:multi-feature:export:web-app")
