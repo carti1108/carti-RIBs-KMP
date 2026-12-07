@@ -44,6 +44,9 @@ listOf("network", "secure-storage", "secure-storage-channel").forEach { tech ->
 }
 include(":samples:multi-feature:core:testing:network-testing")
 include(":samples:multi-feature:app-root")
+include(":samples:multi-feature:example")
 include(":samples:multi-feature:export:ios-channel")
 include(":samples:multi-feature:export:web-app")
 include(":samples:multi-feature:android-app")
+include(":samples:multi-feature:android-ui")
+include(":samples:multi-feature:android-example")

@@ -24,7 +24,7 @@ android {
 // Android는 묶음 모듈 없이 루트와 피처 모듈을 Gradle로 바로 의존한다.
 dependencies {
     implementation(project(":samples:multi-feature:app-root"))
-    implementation(project(":ribs-compose"))
+    implementation(project(":samples:multi-feature:android-ui"))
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.activity.compose)

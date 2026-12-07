@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <application
+        android:label="RIBs Multi-Feature Examples"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".ExampleActivity"
+            android:exported="false" />
+
+        <activity-alias
+            android:name=".LoginExample"
+            android:exported="true"
+            android:label="로그인 Example"
+            android:targetActivity=".ExampleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="screen" android:value="login" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".SignupExample"
+            android:exported="true"
+            android:label="가입 Example"
+            android:targetActivity=".ExampleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="screen" android:value="signup" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".TodoExample"
+            android:exported="true"
+            android:label="할 일 Example"
+            android:targetActivity=".ExampleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="screen" android:value="todo" />
+        </activity-alias>
+
+        <activity-alias
+            android:name=".SettingsExample"
+            android:exported="true"
+            android:label="설정 Example"
+            android:targetActivity=".ExampleActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data android:name="screen" android:value="settings" />
+        </activity-alias>
+    </application>
+</manifest>
