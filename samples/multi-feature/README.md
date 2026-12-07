@@ -36,6 +36,7 @@ ios-channel/          Tuist. SwiftUI 채널 앱(생성 Swift 타입, Keychain �
 
 - 피처끼리는 서로를 모릅니다. 루트 Router는 `-api`의 `XxxBuildable`과 `ViewableRouting`만 보고, impl의 Builder는 `MultiFeatureApp`에서 넣습니다.
 - 피처마다 `XxxDependency`에 자기 뷰 생성 함수를 선언하고, `RootDependency`는 그것들을 합치기만 합니다. 플랫폼은 `RootDependency` 하나를 구현합니다.
+- 모듈 의존 규칙(ADR-0029)은 `./gradlew checkModuleDependencies`가 각 모듈의 `project(...)` 선언으로 검사하고, `:ribs-core:check`에 묶여 있습니다.
 - 피처는 Domain의 UseCase와 Entity만 봅니다(ADR-0029). Repository·DataSource 구현과 `UseCaseImpl`은 `MultiFeatureApp`(Composition Root)만 만듭니다. 그래서 `RootDependency`는 피처마다 뷰 부분(`XxxViewFactory`)만 받습니다.
 - 로그인·가입은 세션 저장이 끝난 뒤 할 일 화면으로 넘어갑니다. 저장에 실패해도 넘어갑니다.
 - iOS 프레임워크는 하나만 만듭니다. 피처별로 나누면 Kotlin 런타임과 `ribs-core` 타입이 프레임워크마다 따로 생겨 트리를 연결할 수 없습니다. 대신 Swift 쪽을 Tuist 정적 프레임워크로 피처별로 나눕니다.
